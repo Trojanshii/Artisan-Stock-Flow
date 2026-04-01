@@ -21,16 +21,17 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 ```text
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
+│   ├── api-server/         # Express API server (port 8080, path /api)
+│   └── luce-studio/        # Expo mobile app (port 22428, path /)
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
 │   └── db/                 # Drizzle ORM schema + DB connection
 ├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
+│   └── src/                # Individual .ts scripts
+├── pnpm-workspace.yaml     # pnpm workspace
+├── tsconfig.base.json      # Shared TS options
 ├── tsconfig.json           # Root TS project references
 └── package.json            # Root package with hoisted devDeps
 ```
@@ -52,45 +53,62 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 
 ### `artifacts/api-server` (`@workspace/api-server`)
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
+Express 5 API server running on port 8080. Routes at `/api`.
 
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+- `GET/POST /api/products` — product inventory CRUD
+- `PUT/DELETE /api/products/:id` — update/delete product
+- `POST /api/products/:id/adjust` — adjust stock quantity (`{ delta: number }`)
+- `GET/POST /api/sales` — sales CRUD
+- `DELETE /api/sales/:id` — delete sale
+- `GET/POST /api/history` — history log
+
+### `artifacts/luce-studio` (`@workspace/luce-studio`)
+
+Expo mobile app for pottery studio management.
+
+**Role System:**
+- Login screen appears on every app open (no persistence by design)
+- **SHOP** role: store workers — sees Inventory + Sales tabs. FAB goes directly to Record Sale. Cannot edit/delete/adjust products.
+- **LUCE** role: store owner — password-protected (`chico.luce@2026`). Sees all 4 tabs (Dashboard, Inventory, Sales, History). Full control.
+
+**Screens:**
+- `app/login.tsx` — role selection screen (SHOP / LUCE 🔒)
+- `app/(tabs)/index.tsx` — Dashboard (LUCE only)
+- `app/(tabs)/stock.tsx` — Inventory (all roles)
+- `app/(tabs)/sales.tsx` — Sales (all roles, SHOP can add/delete)
+- `app/(tabs)/history.tsx` — History log (LUCE only)
+- `app/add-product.tsx` — Add product modal (LUCE only via FAB)
+- `app/record-sale.tsx` — Record sale modal (all roles)
+- `app/product/[id].tsx` — Product detail (SHOP: view-only)
+
+**Data persistence:** PostgreSQL via API server (`utils/api.ts`)
 
 ### `lib/db` (`@workspace/db`)
 
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
+Database layer using Drizzle ORM with PostgreSQL.
 
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
+**Tables:**
+- `products` — inventory items
+- `sales` — sale transactions
+- `history` — audit log entries
 
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
+- `drizzle.config.ts` — requires `DATABASE_URL`
+- Dev schema push: `pnpm --filter @workspace/db run push`
 
 ### `lib/api-spec` (`@workspace/api-spec`)
 
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
+OpenAPI 3.1 spec and Orval codegen config.
 
 Run codegen: `pnpm --filter @workspace/api-spec run codegen`
 
 ### `lib/api-zod` (`@workspace/api-zod`)
 
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
+Generated Zod schemas from the OpenAPI spec.
 
 ### `lib/api-client-react` (`@workspace/api-client-react`)
 
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
+Generated React Query hooks and fetch client.
 
 ### `scripts` (`@workspace/scripts`)
 
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+Utility scripts package.

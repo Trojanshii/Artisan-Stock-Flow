@@ -1,25 +1,44 @@
 import { BlurView } from "expo-blur";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
-import { Tabs } from "expo-router";
+import { Tabs, useRouter } from "expo-router";
 import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import { SymbolView } from "expo-symbols";
 import { Feather } from "@expo/vector-icons";
 import React from "react";
-import { Platform, StyleSheet, View, useColorScheme } from "react-native";
+import { Platform, StyleSheet, TouchableOpacity, View, useColorScheme } from "react-native";
 
 import { useColors } from "@/hooks/useColors";
 import { useLang } from "@/context/LanguageContext";
+import { useRole } from "@/context/RoleContext";
 import FloatingActionButton from "@/components/FloatingActionButton";
+
+function LogoutButton() {
+  const colors = useColors();
+  const router = useRouter();
+  const { logout } = useRole();
+  return (
+    <TouchableOpacity
+      onPress={() => { logout(); router.replace("/login"); }}
+      style={{ paddingHorizontal: 16, paddingVertical: 8 }}
+    >
+      <Feather name="log-out" size={18} color={colors.mutedForeground} />
+    </TouchableOpacity>
+  );
+}
 
 function NativeTabLayout() {
   const { t } = useLang();
+  const { role } = useRole();
+  const isShop = role === "SHOP";
   return (
     <View style={{ flex: 1 }}>
       <NativeTabs>
-        <NativeTabs.Trigger name="index">
-          <Icon sf={{ default: "house", selected: "house.fill" }} />
-          <Label>{t.dashboard}</Label>
-        </NativeTabs.Trigger>
+        {!isShop && (
+          <NativeTabs.Trigger name="index">
+            <Icon sf={{ default: "house", selected: "house.fill" }} />
+            <Label>{t.dashboard}</Label>
+          </NativeTabs.Trigger>
+        )}
         <NativeTabs.Trigger name="stock">
           <Icon sf={{ default: "cube", selected: "cube.fill" }} />
           <Label>{t.inventory}</Label>
@@ -28,10 +47,12 @@ function NativeTabLayout() {
           <Icon sf={{ default: "tag", selected: "tag.fill" }} />
           <Label>{t.sales}</Label>
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="history">
-          <Icon sf={{ default: "clock", selected: "clock.fill" }} />
-          <Label>{t.history}</Label>
-        </NativeTabs.Trigger>
+        {!isShop && (
+          <NativeTabs.Trigger name="history">
+            <Icon sf={{ default: "clock", selected: "clock.fill" }} />
+            <Label>{t.history}</Label>
+          </NativeTabs.Trigger>
+        )}
       </NativeTabs>
       <FloatingActionButton />
     </View>
@@ -41,10 +62,12 @@ function NativeTabLayout() {
 function ClassicTabLayout() {
   const colors = useColors();
   const { t } = useLang();
+  const { role } = useRole();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
+  const isShop = role === "SHOP";
 
   return (
     <View style={{ flex: 1 }}>
@@ -82,6 +105,7 @@ function ClassicTabLayout() {
           name="index"
           options={{
             title: t.dashboard,
+            href: isShop ? null : "/(tabs)",
             tabBarIcon: ({ color }) =>
               isIOS ? (
                 <SymbolView name="house" tintColor={color} size={24} />
@@ -118,6 +142,7 @@ function ClassicTabLayout() {
           name="history"
           options={{
             title: t.history,
+            href: isShop ? null : "/(tabs)/history",
             tabBarIcon: ({ color }) =>
               isIOS ? (
                 <SymbolView name="clock" tintColor={color} size={24} />

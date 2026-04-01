@@ -13,13 +13,17 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useLang } from "@/context/LanguageContext";
+import { useRole } from "@/context/RoleContext";
 
 export default function FloatingActionButton() {
   const colors = useColors();
   const { t } = useLang();
+  const { role } = useRole();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+
+  const isShop = role === "SHOP";
 
   const rotate = React.useRef(new Animated.Value(0)).current;
   const option1Y = React.useRef(new Animated.Value(0)).current;
@@ -29,6 +33,11 @@ export default function FloatingActionButton() {
   const backdropOpacity = React.useRef(new Animated.Value(0)).current;
 
   const openMenu = useCallback(() => {
+    if (isShop) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      router.push("/record-sale");
+      return;
+    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setOpen(true);
     Animated.parallel([
@@ -39,7 +48,7 @@ export default function FloatingActionButton() {
       Animated.timing(option2Opacity, { toValue: 1, duration: 180, delay: 60, useNativeDriver: true }),
       Animated.timing(backdropOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
     ]).start();
-  }, [rotate, option1Y, option1Opacity, option2Y, option2Opacity, backdropOpacity]);
+  }, [rotate, option1Y, option1Opacity, option2Y, option2Opacity, backdropOpacity, isShop, router]);
 
   const closeMenu = useCallback(() => {
     Animated.parallel([
@@ -80,7 +89,7 @@ export default function FloatingActionButton() {
 
   return (
     <>
-      {open && (
+      {open && !isShop && (
         <Animated.View
           style={[styles.backdrop, { opacity: backdropOpacity }]}
           pointerEvents={open ? "auto" : "none"}
@@ -90,49 +99,57 @@ export default function FloatingActionButton() {
       )}
 
       <View style={[styles.container, { bottom: bottomBase }]}>
-        <Animated.View
-          style={[
-            styles.optionRow,
-            { opacity: option1Opacity, transform: [{ translateY: opt1TranslateY }] },
-          ]}
-          pointerEvents={open ? "auto" : "none"}
-        >
-          <Text style={[styles.optionLabel, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}>
-            {t.recordSale}
-          </Text>
-          <TouchableOpacity
-            style={[styles.optionBtn, { backgroundColor: colors.secondary }]}
-            onPress={handleRecordSale}
-          >
-            <Feather name="tag" size={20} color={colors.foreground} />
-          </TouchableOpacity>
-        </Animated.View>
+        {!isShop && (
+          <>
+            <Animated.View
+              style={[
+                styles.optionRow,
+                { opacity: option1Opacity, transform: [{ translateY: opt1TranslateY }] },
+              ]}
+              pointerEvents={open ? "auto" : "none"}
+            >
+              <Text style={[styles.optionLabel, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}>
+                {t.recordSale}
+              </Text>
+              <TouchableOpacity
+                style={[styles.optionBtn, { backgroundColor: colors.secondary }]}
+                onPress={handleRecordSale}
+              >
+                <Feather name="tag" size={20} color={colors.foreground} />
+              </TouchableOpacity>
+            </Animated.View>
 
-        <Animated.View
-          style={[
-            styles.optionRow,
-            { opacity: option2Opacity, transform: [{ translateY: opt2TranslateY }] },
-          ]}
-          pointerEvents={open ? "auto" : "none"}
-        >
-          <Text style={[styles.optionLabel, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}>
-            {t.addProduct}
-          </Text>
-          <TouchableOpacity
-            style={[styles.optionBtn, { backgroundColor: colors.secondary }]}
-            onPress={handleAddProduct}
-          >
-            <Feather name="plus-square" size={20} color={colors.foreground} />
-          </TouchableOpacity>
-        </Animated.View>
+            <Animated.View
+              style={[
+                styles.optionRow,
+                { opacity: option2Opacity, transform: [{ translateY: opt2TranslateY }] },
+              ]}
+              pointerEvents={open ? "auto" : "none"}
+            >
+              <Text style={[styles.optionLabel, { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border }]}>
+                {t.addProduct}
+              </Text>
+              <TouchableOpacity
+                style={[styles.optionBtn, { backgroundColor: colors.secondary }]}
+                onPress={handleAddProduct}
+              >
+                <Feather name="plus-square" size={20} color={colors.foreground} />
+              </TouchableOpacity>
+            </Animated.View>
+          </>
+        )}
 
         <TouchableOpacity
           style={[styles.fab, { backgroundColor: colors.primary }]}
           onPress={toggle}
           activeOpacity={0.85}
         >
-          <Animated.View style={{ transform: [{ rotate: spin }] }}>
-            <Feather name="plus" size={28} color={colors.primaryForeground} />
+          <Animated.View style={isShop ? undefined : { transform: [{ rotate: spin }] }}>
+            <Feather
+              name={isShop ? "tag" : "plus"}
+              size={isShop ? 24 : 28}
+              color={colors.primaryForeground}
+            />
           </Animated.View>
         </TouchableOpacity>
       </View>

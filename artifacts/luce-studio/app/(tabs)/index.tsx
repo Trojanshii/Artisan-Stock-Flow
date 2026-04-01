@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import React from "react";
 import {
   Platform,
@@ -15,8 +15,11 @@ import SaleRow from "@/components/SaleRow";
 import { useStock } from "@/context/StockContext";
 import { useColors } from "@/hooks/useColors";
 import { useLang } from "@/context/LanguageContext";
+import { useRole } from "@/context/RoleContext";
 
 export default function DashboardScreen() {
+  const { role } = useRole();
+  if (role === "SHOP") return <Redirect href="/(tabs)/stock" />;
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();

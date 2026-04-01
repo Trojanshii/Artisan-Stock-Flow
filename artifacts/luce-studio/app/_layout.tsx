@@ -6,7 +6,7 @@ import {
   useFonts,
 } from "@expo-google-fonts/inter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Redirect, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -16,6 +16,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { StockProvider } from "@/context/StockContext";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { RoleProvider, useRole } from "@/context/RoleContext";
 import { requestNotificationPermissions } from "@/utils/notifications";
 
 SplashScreen.preventAutoHideAsync();
@@ -23,9 +24,25 @@ SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
+  const { role } = useRole();
+
+  if (role === null) {
+    return (
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="login" options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen name="add-product" options={{ presentation: "modal" }} />
+        <Stack.Screen name="record-sale" options={{ presentation: "modal" }} />
+        <Stack.Screen name="product/[id]" options={{ presentation: "card" }} />
+        <Redirect href="/login" />
+      </Stack>
+    );
+  }
+
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="login" options={{ headerShown: false, gestureEnabled: false }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="add-product" options={{ presentation: "modal" }} />
       <Stack.Screen name="record-sale" options={{ presentation: "modal" }} />
       <Stack.Screen name="product/[id]" options={{ presentation: "card" }} />
@@ -56,11 +73,13 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>
-              <LanguageProvider>
-                <StockProvider>
-                  <RootLayoutNav />
-                </StockProvider>
-              </LanguageProvider>
+              <RoleProvider>
+                <LanguageProvider>
+                  <StockProvider>
+                    <RootLayoutNav />
+                  </StockProvider>
+                </LanguageProvider>
+              </RoleProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>

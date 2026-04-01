@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { Redirect } from "expo-router";
 import React, { useState } from "react";
 import {
   FlatList,
@@ -12,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HistoryActionType, useStock } from "@/context/StockContext";
 import { useLang } from "@/context/LanguageContext";
 import { useColors } from "@/hooks/useColors";
+import { useRole } from "@/context/RoleContext";
 
 const ACTION_ICONS: Record<HistoryActionType, keyof typeof Feather.glyphMap> = {
   sale_added: "tag",
@@ -64,6 +66,8 @@ function formatDateTime(iso: string, lang: string) {
 type FilterType = "all" | HistoryActionType;
 
 export default function HistoryScreen() {
+  const { role } = useRole();
+  if (role === "SHOP") return <Redirect href="/(tabs)/stock" />;
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { t, lang } = useLang();

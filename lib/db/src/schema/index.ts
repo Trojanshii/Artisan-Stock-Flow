@@ -1,20 +1,39 @@
-// Export your models here. Add one export per file
-// export * from "./posts";
-//
-// Each model/table should ideally be split into different files.
-// Each model/table should define a Drizzle table, insert schema, and types:
-//
-//   import { pgTable, text, serial } from "drizzle-orm/pg-core";
-//   import { createInsertSchema } from "drizzle-zod";
-//   import { z } from "zod/v4";
-//
-//   export const postsTable = pgTable("posts", {
-//     id: serial("id").primaryKey(),
-//     title: text("title").notNull(),
-//   });
-//
-//   export const insertPostSchema = createInsertSchema(postsTable).omit({ id: true });
-//   export type InsertPost = z.infer<typeof insertPostSchema>;
-//   export type Post = typeof postsTable.$inferSelect;
+import { pgTable, text, integer, doublePrecision, timestamp } from "drizzle-orm/pg-core";
 
-export {}
+export const productsTable = pgTable("products", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  description: text("description").notNull().default(""),
+  costPrice: doublePrecision("cost_price").notNull().default(0),
+  salePrice: doublePrecision("sale_price").notNull().default(0),
+  quantity: integer("quantity").notNull().default(0),
+  lowStockThreshold: integer("low_stock_threshold").notNull().default(3),
+  imageUri: text("image_uri"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const salesTable = pgTable("sales", {
+  id: text("id").primaryKey(),
+  productId: text("product_id").notNull(),
+  productName: text("product_name").notNull(),
+  quantity: integer("quantity").notNull(),
+  pricePerUnit: doublePrecision("price_per_unit").notNull(),
+  total: doublePrecision("total").notNull(),
+  customerName: text("customer_name").notNull().default(""),
+  note: text("note").notNull().default(""),
+  date: timestamp("date").notNull().defaultNow(),
+});
+
+export const historyTable = pgTable("history", {
+  id: text("id").primaryKey(),
+  type: text("type").notNull(),
+  description: text("description").notNull(),
+  detail: text("detail").notNull(),
+  date: timestamp("date").notNull().defaultNow(),
+});
+
+export type Product = typeof productsTable.$inferSelect;
+export type Sale = typeof salesTable.$inferSelect;
+export type HistoryEntry = typeof historyTable.$inferSelect;

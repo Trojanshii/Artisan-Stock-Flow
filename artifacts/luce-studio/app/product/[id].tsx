@@ -18,10 +18,13 @@ import ImagePickerField from "@/components/ImagePickerField";
 import { Category, useStock } from "@/context/StockContext";
 import { useColors } from "@/hooks/useColors";
 import { useLang } from "@/context/LanguageContext";
+import { useRole } from "@/context/RoleContext";
 
 const CATEGORIES: Category[] = ["Bowl", "Vase", "Plate", "Mug", "Sculpture", "Tile", "Other"];
 
 export default function ProductDetailScreen() {
+  const { role } = useRole();
+  const isShop = role === "SHOP";
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -96,19 +99,21 @@ export default function ProductDetailScreen() {
         </TouchableOpacity>
         <Text style={[styles.navTitle, { color: colors.foreground }]} numberOfLines={1}>{product.name}</Text>
         <View style={styles.navActions}>
-          {editing ? (
-            <TouchableOpacity onPress={handleSave}>
-              <Feather name="check" size={22} color={colors.primary} />
-            </TouchableOpacity>
-          ) : (
-            <>
-              <TouchableOpacity onPress={() => setEditing(true)}>
-                <Feather name="edit-2" size={20} color={colors.primary} />
+          {!isShop && (
+            editing ? (
+              <TouchableOpacity onPress={handleSave}>
+                <Feather name="check" size={22} color={colors.primary} />
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleDelete}>
-                <Feather name="trash-2" size={20} color={colors.destructive} />
-              </TouchableOpacity>
-            </>
+            ) : (
+              <>
+                <TouchableOpacity onPress={() => setEditing(true)}>
+                  <Feather name="edit-2" size={20} color={colors.primary} />
+                </TouchableOpacity>
+                <TouchableOpacity onPress={handleDelete}>
+                  <Feather name="trash-2" size={20} color={colors.destructive} />
+                </TouchableOpacity>
+              </>
+            )
           )}
         </View>
       </View>
@@ -160,17 +165,21 @@ export default function ProductDetailScreen() {
             <View style={[styles.stockControl, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Text style={[styles.stockLabel, { color: colors.mutedForeground }]}>{t.stockQuantity}</Text>
               <View style={styles.stockRow}>
-                <TouchableOpacity
-                  style={[styles.adjustBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
-                  onPress={() => handleAdjust(-1)}
-                  disabled={product.quantity === 0}
-                >
-                  <Feather name="minus" size={18} color={product.quantity === 0 ? colors.mutedForeground : colors.foreground} />
-                </TouchableOpacity>
+                {!isShop && (
+                  <TouchableOpacity
+                    style={[styles.adjustBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
+                    onPress={() => handleAdjust(-1)}
+                    disabled={product.quantity === 0}
+                  >
+                    <Feather name="minus" size={18} color={product.quantity === 0 ? colors.mutedForeground : colors.foreground} />
+                  </TouchableOpacity>
+                )}
                 <Text style={[styles.stockQty, { color: colors.foreground }]}>{product.quantity}</Text>
-                <TouchableOpacity style={[styles.adjustBtn, { backgroundColor: colors.primary }]} onPress={() => handleAdjust(1)}>
-                  <Feather name="plus" size={18} color={colors.primaryForeground} />
-                </TouchableOpacity>
+                {!isShop && (
+                  <TouchableOpacity style={[styles.adjustBtn, { backgroundColor: colors.primary }]} onPress={() => handleAdjust(1)}>
+                    <Feather name="plus" size={18} color={colors.primaryForeground} />
+                  </TouchableOpacity>
+                )}
               </View>
               <Text style={[styles.thresholdNote, { color: colors.mutedForeground }]}>
                 {t.alertBelow} {product.lowStockThreshold} {t.alertWhen}
