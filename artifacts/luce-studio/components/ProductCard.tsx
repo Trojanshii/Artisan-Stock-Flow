@@ -1,12 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import React from "react";
-import {
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
+import { useLang } from "@/context/LanguageContext";
 import { Product } from "@/context/StockContext";
 
 const CATEGORY_ICONS: Record<string, keyof typeof Feather.glyphMap> = {
@@ -27,14 +23,11 @@ interface ProductCardProps {
 
 export default function ProductCard({ product, onPress, onSell }: ProductCardProps) {
   const colors = useColors();
+  const { t } = useLang();
   const isLow = product.quantity <= product.lowStockThreshold;
   const isOut = product.quantity === 0;
 
-  const stockColor = isOut
-    ? colors.destructive
-    : isLow
-    ? "#C47A2B"
-    : "#4A7C59";
+  const stockColor = isOut ? colors.destructive : isLow ? "#C47A2B" : "#4A7C59";
 
   return (
     <TouchableOpacity
@@ -43,13 +36,8 @@ export default function ProductCard({ product, onPress, onSell }: ProductCardPro
       activeOpacity={0.75}
     >
       <View style={[styles.iconCircle, { backgroundColor: colors.muted }]}>
-        <Feather
-          name={CATEGORY_ICONS[product.category] ?? "package"}
-          size={22}
-          color={colors.primary}
-        />
+        <Feather name={CATEGORY_ICONS[product.category] ?? "package"} size={22} color={colors.primary} />
       </View>
-
       <View style={styles.info}>
         <Text style={[styles.name, { color: colors.foreground }]} numberOfLines={1}>
           {product.name}
@@ -59,16 +47,15 @@ export default function ProductCard({ product, onPress, onSell }: ProductCardPro
         </Text>
         <View style={styles.row}>
           <Text style={[styles.price, { color: colors.primary }]}>
-            €{product.salePrice.toFixed(2)}
+            ¥{product.salePrice.toFixed(2)}
           </Text>
           <View style={[styles.stockBadge, { backgroundColor: isOut ? "#FCE8E6" : isLow ? "#FFF3CD" : "#E8F5E9" }]}>
             <Text style={[styles.stockText, { color: stockColor }]}>
-              {product.quantity} in stock
+              {product.quantity} {t.inStock}
             </Text>
           </View>
         </View>
       </View>
-
       {onSell && product.quantity > 0 && (
         <TouchableOpacity
           style={[styles.sellBtn, { backgroundColor: colors.primary }]}
@@ -99,42 +86,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  info: {
-    flex: 1,
-    gap: 3,
-  },
-  name: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-  },
-  category: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 2,
-  },
-  price: {
-    fontSize: 15,
-    fontFamily: "Inter_700Bold",
-  },
-  stockBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 20,
-  },
-  stockText: {
-    fontSize: 11,
-    fontFamily: "Inter_500Medium",
-  },
-  sellBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  info: { flex: 1, gap: 3 },
+  name: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  category: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  row: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
+  price: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  stockBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 20 },
+  stockText: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  sellBtn: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
 });

@@ -8,101 +8,127 @@ import React from "react";
 import { Platform, StyleSheet, View, useColorScheme } from "react-native";
 
 import { useColors } from "@/hooks/useColors";
+import { useLang } from "@/context/LanguageContext";
+import FloatingActionButton from "@/components/FloatingActionButton";
 
 function NativeTabLayout() {
+  const { t } = useLang();
   return (
-    <NativeTabs>
-      <NativeTabs.Trigger name="index">
-        <Icon sf={{ default: "house", selected: "house.fill" }} />
-        <Label>Dashboard</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="stock">
-        <Icon sf={{ default: "cube", selected: "cube.fill" }} />
-        <Label>Inventory</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="sales">
-        <Icon sf={{ default: "tag", selected: "tag.fill" }} />
-        <Label>Sales</Label>
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <View style={{ flex: 1 }}>
+      <NativeTabs>
+        <NativeTabs.Trigger name="index">
+          <Icon sf={{ default: "house", selected: "house.fill" }} />
+          <Label>{t.dashboard}</Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="stock">
+          <Icon sf={{ default: "cube", selected: "cube.fill" }} />
+          <Label>{t.inventory}</Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="sales">
+          <Icon sf={{ default: "tag", selected: "tag.fill" }} />
+          <Label>{t.sales}</Label>
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="history">
+          <Icon sf={{ default: "clock", selected: "clock.fill" }} />
+          <Label>{t.history}</Label>
+        </NativeTabs.Trigger>
+      </NativeTabs>
+      <FloatingActionButton />
+    </View>
   );
 }
 
 function ClassicTabLayout() {
   const colors = useColors();
+  const { t } = useLang();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
 
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.mutedForeground,
-        headerShown: false,
-        tabBarStyle: {
-          position: "absolute",
-          backgroundColor: isIOS ? "transparent" : colors.background,
-          borderTopWidth: isWeb ? 1 : 0,
-          borderTopColor: colors.border,
-          elevation: 0,
-          ...(isWeb ? { height: 84 } : {}),
-        },
-        tabBarBackground: () =>
-          isIOS ? (
-            <BlurView
-              intensity={100}
-              tint={isDark ? "dark" : "light"}
-              style={StyleSheet.absoluteFill}
-            />
-          ) : isWeb ? (
-            <View
-              style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: colors.background },
-              ]}
-            />
-          ) : null,
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Dashboard",
-          tabBarIcon: ({ color }) =>
+    <View style={{ flex: 1 }}>
+      <Tabs
+        screenOptions={{
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.mutedForeground,
+          headerShown: false,
+          tabBarStyle: {
+            position: "absolute",
+            backgroundColor: isIOS ? "transparent" : colors.background,
+            borderTopWidth: isWeb ? 1 : 0,
+            borderTopColor: colors.border,
+            elevation: 0,
+            ...(isWeb ? { height: 84 } : {}),
+          },
+          tabBarBackground: () =>
             isIOS ? (
-              <SymbolView name="house" tintColor={color} size={24} />
-            ) : (
-              <Feather name="home" size={22} color={color} />
-            ),
+              <BlurView
+                intensity={100}
+                tint={isDark ? "dark" : "light"}
+                style={StyleSheet.absoluteFill}
+              />
+            ) : isWeb ? (
+              <View
+                style={[
+                  StyleSheet.absoluteFill,
+                  { backgroundColor: colors.background },
+                ]}
+              />
+            ) : null,
         }}
-      />
-      <Tabs.Screen
-        name="stock"
-        options={{
-          title: "Inventory",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="cube" tintColor={color} size={24} />
-            ) : (
-              <Feather name="layers" size={22} color={color} />
-            ),
-        }}
-      />
-      <Tabs.Screen
-        name="sales"
-        options={{
-          title: "Sales",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="tag" tintColor={color} size={24} />
-            ) : (
-              <Feather name="tag" size={22} color={color} />
-            ),
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: t.dashboard,
+            tabBarIcon: ({ color }) =>
+              isIOS ? (
+                <SymbolView name="house" tintColor={color} size={24} />
+              ) : (
+                <Feather name="home" size={22} color={color} />
+              ),
+          }}
+        />
+        <Tabs.Screen
+          name="stock"
+          options={{
+            title: t.inventory,
+            tabBarIcon: ({ color }) =>
+              isIOS ? (
+                <SymbolView name="cube" tintColor={color} size={24} />
+              ) : (
+                <Feather name="layers" size={22} color={color} />
+              ),
+          }}
+        />
+        <Tabs.Screen
+          name="sales"
+          options={{
+            title: t.sales,
+            tabBarIcon: ({ color }) =>
+              isIOS ? (
+                <SymbolView name="tag" tintColor={color} size={24} />
+              ) : (
+                <Feather name="tag" size={22} color={color} />
+              ),
+          }}
+        />
+        <Tabs.Screen
+          name="history"
+          options={{
+            title: t.history,
+            tabBarIcon: ({ color }) =>
+              isIOS ? (
+                <SymbolView name="clock" tintColor={color} size={24} />
+              ) : (
+                <Feather name="clock" size={22} color={color} />
+              ),
+          }}
+        />
+      </Tabs>
+      <FloatingActionButton />
+    </View>
   );
 }
 
