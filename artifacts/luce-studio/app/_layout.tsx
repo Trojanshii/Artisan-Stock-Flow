@@ -16,6 +16,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { StockProvider } from "@/context/StockContext";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { requestNotificationPermissions } from "@/utils/notifications";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -43,6 +44,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (fontsLoaded || fontError) {
       SplashScreen.hideAsync();
+      requestNotificationPermissions();
     }
   }, [fontsLoaded, fontError]);
 

@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -13,6 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FormInput from "@/components/FormInput";
+import ImagePickerField from "@/components/ImagePickerField";
 import { Category, useStock } from "@/context/StockContext";
 import { useColors } from "@/hooks/useColors";
 import { useLang } from "@/context/LanguageContext";
@@ -36,6 +38,7 @@ export default function ProductDetailScreen() {
   const [costPrice, setCostPrice] = useState(product?.costPrice?.toString() ?? "");
   const [salePrice, setSalePrice] = useState(product?.salePrice?.toString() ?? "");
   const [lowStock, setLowStock] = useState(product?.lowStockThreshold?.toString() ?? "3");
+  const [imageUri, setImageUri] = useState(product?.imageUri ?? "");
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -64,6 +67,7 @@ export default function ProductDetailScreen() {
       costPrice: parseFloat(costPrice) || 0,
       salePrice: parseFloat(salePrice),
       lowStockThreshold: parseInt(lowStock) || 3,
+      imageUri: imageUri || undefined,
     });
     setEditing(false);
   };
@@ -112,9 +116,18 @@ export default function ProductDetailScreen() {
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomPad + 40 }]} showsVerticalScrollIndicator={false}>
         {!editing ? (
           <>
+            {product.imageUri ? (
+              <Image
+                source={{ uri: product.imageUri }}
+                style={[styles.heroImage, { borderColor: colors.border }]}
+                contentFit="cover"
+                transition={300}
+              />
+            ) : null}
+
             <View style={[styles.heroCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <View style={styles.heroTop}>
-                <View>
+                <View style={{ flex: 1 }}>
                   <Text style={[styles.heroName, { color: colors.foreground }]}>{product.name}</Text>
                   <Text style={[styles.heroCategory, { color: colors.mutedForeground }]}>{product.category}</Text>
                 </View>
@@ -176,6 +189,8 @@ export default function ProductDetailScreen() {
           </>
         ) : (
           <>
+            <ImagePickerField value={imageUri} onChange={setImageUri} />
+
             <FormInput label={t.productName} value={name} onChangeText={setName} placeholder="e.g. Terra Cotta Bowl" />
             <View style={styles.field}>
               <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>{t.category}</Text>
@@ -220,11 +235,17 @@ const styles = StyleSheet.create({
   navTitle: { flex: 1, textAlign: "center", fontSize: 17, fontFamily: "Inter_600SemiBold", marginHorizontal: 16 },
   navActions: { flexDirection: "row", gap: 16, alignItems: "center" },
   content: { padding: 20, gap: 14 },
+  heroImage: {
+    width: "100%",
+    height: 240,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
   heroCard: { borderRadius: 16, borderWidth: 1, padding: 18, gap: 12 },
-  heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+  heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
   heroName: { fontSize: 20, fontFamily: "Inter_700Bold", letterSpacing: -0.3 },
   heroCategory: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 2 },
-  stockBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
+  stockBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, flexShrink: 0 },
   stockBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
   description: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 20 },
   divider: { height: 1 },

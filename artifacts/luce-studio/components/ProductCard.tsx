@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
@@ -35,9 +36,18 @@ export default function ProductCard({ product, onPress, onSell }: ProductCardPro
       onPress={onPress}
       activeOpacity={0.75}
     >
-      <View style={[styles.iconCircle, { backgroundColor: colors.muted }]}>
-        <Feather name={CATEGORY_ICONS[product.category] ?? "package"} size={22} color={colors.primary} />
-      </View>
+      {product.imageUri ? (
+        <Image
+          source={{ uri: product.imageUri }}
+          style={[styles.productImage, { borderColor: colors.border }]}
+          contentFit="cover"
+          transition={200}
+        />
+      ) : (
+        <View style={[styles.iconCircle, { backgroundColor: colors.muted }]}>
+          <Feather name={CATEGORY_ICONS[product.category] ?? "package"} size={22} color={colors.primary} />
+        </View>
+      )}
       <View style={styles.info}>
         <Text style={[styles.name, { color: colors.foreground }]} numberOfLines={1}>
           {product.name}
@@ -79,10 +89,16 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 10,
   },
+  productImage: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
   iconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
+    width: 52,
+    height: 52,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import FormInput from "@/components/FormInput";
+import ImagePickerField from "@/components/ImagePickerField";
 import { Category, useStock } from "@/context/StockContext";
 import { useColors } from "@/hooks/useColors";
 import { useLang } from "@/context/LanguageContext";
@@ -33,6 +34,7 @@ export default function AddProductScreen() {
   const [salePrice, setSalePrice] = useState("");
   const [quantity, setQuantity] = useState("");
   const [lowStock, setLowStock] = useState("3");
+  const [imageUri, setImageUri] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -58,6 +60,7 @@ export default function AddProductScreen() {
       salePrice: parseFloat(salePrice),
       quantity: parseInt(quantity),
       lowStockThreshold: parseInt(lowStock) || 3,
+      imageUri: imageUri || undefined,
     });
     Alert.alert(t.productAdded, `${name} ${t.productAddedMsg}`, [
       { text: t.done, onPress: () => router.back() },
@@ -75,7 +78,16 @@ export default function AddProductScreen() {
       </View>
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomPad + 40 }]} showsVerticalScrollIndicator={false}>
-        <FormInput label={t.productName} value={name} onChangeText={setName} placeholder="e.g. Terra Cotta Bowl" error={errors.name} autoCapitalize="words" />
+        <ImagePickerField value={imageUri} onChange={setImageUri} />
+
+        <FormInput
+          label={t.productName}
+          value={name}
+          onChangeText={setName}
+          placeholder="e.g. Terra Cotta Bowl"
+          error={errors.name}
+          autoCapitalize="words"
+        />
 
         <View style={styles.field}>
           <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>{t.category}</Text>

@@ -6,6 +6,10 @@ import React, {
   useEffect,
   useState,
 } from "react";
+import {
+  sendLowStockNotification,
+  sendOutOfStockNotification,
+} from "@/utils/notifications";
 
 export type Category =
   | "Bowl"
@@ -25,6 +29,7 @@ export interface Product {
   salePrice: number;
   quantity: number;
   lowStockThreshold: number;
+  imageUri?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -146,6 +151,17 @@ const SEED_PRODUCTS: Product[] = [
   },
 ];
 
+function checkAndNotify(product: Product, newQuantity: number) {
+  if (newQuantity === 0) {
+    sendOutOfStockNotification(product.name);
+  } else if (
+    newQuantity <= product.lowStockThreshold &&
+    product.quantity > product.lowStockThreshold
+  ) {
+    sendLowStockNotification(product.name, newQuantity, product.lowStockThreshold);
+  }
+}
+
 export function StockProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<Sale[]>([]);
@@ -254,21 +270,27 @@ export function StockProvider({ children }: { children: React.ReactNode }) {
 
   const adjustStock = useCallback(
     (id: string, delta: number) => {
+      const target = products.find((p) => p.id === id);
       const updated = products.map((p) =>
         p.id === id
-          ? { ...p, quantity: Math.max(0, p.quantity + delta), updatedAt: new Date().toISOString() }
+          ? {
+              ...p,
+              quantity: Math.max(0, p.quantity + delta),
+              updatedAt: new Date().toISOString(),
+            }
           : p
       );
       saveProducts(updated);
-      const target = products.find((p) => p.id === id);
       if (target && delta !== 0) {
+        const newQty = Math.max(0, target.quantity + delta);
         const dir = delta > 0 ? `+${delta}` : `${delta}`;
         addHistoryEntry(
           "stock_adjusted",
           target.name,
-          `${dir} → ${Math.max(0, target.quantity + delta)} pcs`,
+          `${dir} → ${newQty} pcs`,
           history
         );
+        checkAndNotify(target, newQty);
       }
     },
     [products, saveProducts, addHistoryEntry, history]
@@ -280,12 +302,22 @@ export function StockProvider({ children }: { children: React.ReactNode }) {
       const nextSales = [s, ...sales];
       saveSales(nextSales);
 
+      const target = products.find((p) => p.id === data.productId);
       const updatedProducts = products.map((p) =>
         p.id === data.productId
-          ? { ...p, quantity: Math.max(0, p.quantity - data.quantity), updatedAt: new Date().toISOString() }
+          ? {
+              ...p,
+              quantity: Math.max(0, p.quantity - data.quantity),
+              updatedAt: new Date().toISOString(),
+            }
           : p
       );
       saveProducts(updatedProducts);
+
+      if (target) {
+        const newQty = Math.max(0, target.quantity - data.quantity);
+        checkAndNotify(target, newQty);
+      }
 
       addHistoryEntry(
         "sale_added",
@@ -317,7 +349,6 @@ export function StockProvider({ children }: { children: React.ReactNode }) {
     (sum, p) => sum + p.salePrice * p.quantity,
     0
   );
-
   const totalRevenue = sales.reduce((sum, s) => sum + s.total, 0);
   const lowStockItems = products.filter((p) => p.quantity <= p.lowStockThreshold);
   const recentSales = sales.slice(0, 10);
