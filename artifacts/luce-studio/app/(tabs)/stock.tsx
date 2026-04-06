@@ -17,6 +17,7 @@ import ProductCard from "@/components/ProductCard";
 import { Category, Product, useStock } from "@/context/StockContext";
 import { useColors } from "@/hooks/useColors";
 import { useLang } from "@/context/LanguageContext";
+import { useRole } from "@/context/RoleContext";
 
 const CATEGORIES: Category[] = ["Bowl", "Vase", "Plate", "Mug", "Sculpture", "Tile", "Other"];
 
@@ -121,7 +122,8 @@ export default function StockScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { t, lang } = useLang();
+  const { t, lang, toggleLang } = useLang();
+  const { role } = useRole();
   const { products } = useStock();
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
@@ -179,6 +181,22 @@ export default function StockScreen() {
           },
         ]}
       >
+        {role === "SHOP" && !selectedCategory && !isSearching && (
+          <View style={styles.brandRow}>
+            <View>
+              <Text style={[styles.brandName, { color: colors.foreground }]}>LUCE STUDIO</Text>
+              <Text style={[styles.brandTagline, { color: colors.mutedForeground }]}>{t.appTagline}</Text>
+            </View>
+            <TouchableOpacity
+              style={[styles.langBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+              onPress={toggleLang}
+            >
+              <Feather name="globe" size={14} color={colors.primary} />
+              <Text style={[styles.langBtnText, { color: colors.primary }]}>{t.switchLang}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         <View style={styles.titleRow}>
           {showBackBtn ? (
             <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
@@ -280,6 +298,35 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     borderBottomWidth: 1,
     gap: 12,
+  },
+  brandRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  brandName: {
+    fontSize: 22,
+    fontFamily: "Inter_700Bold",
+    letterSpacing: 2,
+  },
+  brandTagline: {
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
+    marginTop: 1,
+  },
+  langBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  langBtnText: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
   },
   titleRow: {
     flexDirection: "row",

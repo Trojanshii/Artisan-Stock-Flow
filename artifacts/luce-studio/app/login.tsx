@@ -148,7 +148,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0F0D0B",
+    backgroundColor: "#FAF5EE",
     justifyContent: "space-between",
     paddingHorizontal: 32,
   },
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: 64,
     fontFamily: "Inter_700Bold",
-    color: "#FAF5EE",
+    color: "#0F0D0B",
     letterSpacing: 16,
   },
   subtitle: {
@@ -173,13 +173,13 @@ const styles = StyleSheet.create({
   divider: {
     width: 40,
     height: 1,
-    backgroundColor: "#2A2318",
+    backgroundColor: "#D4C4A0",
     marginVertical: 20,
   },
   tagline: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",
-    color: "#6B5E52",
+    color: "#8A8078",
     letterSpacing: 1,
   },
   buttons: {
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     marginBottom: 48,
   },
   shopBtn: {
-    backgroundColor: "#1A1410",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: "#C47A2B",
     borderRadius: 16,
@@ -210,18 +210,18 @@ const styles = StyleSheet.create({
   btnSub: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
-    color: "#6B5E52",
+    color: "#8A8078",
   },
   luceBtn: {
-    backgroundColor: "#C47A2B",
+    backgroundColor: "#0F0D0B",
     borderRadius: 16,
     paddingVertical: 22,
     paddingHorizontal: 28,
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    shadowColor: "#C47A2B",
-    shadowOpacity: 0.35,
+    shadowColor: "#0F0D0B",
+    shadowOpacity: 0.25,
     shadowOffset: { width: 0, height: 6 },
     shadowRadius: 16,
     elevation: 8,
@@ -236,23 +236,23 @@ const styles = StyleSheet.create({
   luceBtnSub: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
-    color: "#FAF5EEA0",
+    color: "#FAF5EE80",
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.7)",
+    backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
   },
   modalCard: {
-    backgroundColor: "#1A1410",
+    backgroundColor: "#FFFFFF",
     borderRadius: 20,
     padding: 28,
     width: "100%",
     maxWidth: 400,
     borderWidth: 1,
-    borderColor: "#2A2318",
+    borderColor: "#D4C4A0",
     gap: 16,
     zIndex: 10,
   },
@@ -264,20 +264,20 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontFamily: "Inter_700Bold",
-    color: "#FAF5EE",
+    color: "#0F0D0B",
   },
   modalDesc: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: "#8A8078",
+    color: "#6B5E52",
   },
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#0F0D0B",
+    backgroundColor: "#F0EBE3",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#2A2318",
+    borderColor: "#D4C4A0",
     paddingHorizontal: 16,
   },
   input: {
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     height: 52,
     fontSize: 16,
     fontFamily: "Inter_400Regular",
-    color: "#FAF5EE",
+    color: "#0F0D0B",
   },
   eyeBtn: {
     padding: 8,
@@ -304,10 +304,10 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: "#0F0D0B",
+    backgroundColor: "#F0EBE3",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#2A2318",
+    borderColor: "#D4C4A0",
   },
   cancelText: {
     fontSize: 15,

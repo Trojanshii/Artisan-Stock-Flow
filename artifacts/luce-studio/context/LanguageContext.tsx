@@ -5,7 +5,7 @@ export type Lang = "zh" | "en";
 
 const translations = {
   zh: {
-    appName: "璐瑟陶艺",
+    appName: "LUCE STUDIO",
     appTagline: "陶瓷艺术 · 库存管理",
     dashboard: "概览",
     inventory: "库存",
@@ -101,7 +101,7 @@ const translations = {
     stockDecreased: "减少库存",
   },
   en: {
-    appName: "Luce Studio",
+    appName: "LUCE STUDIO",
     appTagline: "Ceramic Art · Stock Manager",
     dashboard: "Dashboard",
     inventory: "Inventory",
