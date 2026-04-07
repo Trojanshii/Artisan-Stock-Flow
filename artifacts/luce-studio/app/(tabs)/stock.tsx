@@ -20,7 +20,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import ProductCard from "@/components/ProductCard";
 import { Category, Product, useStock } from "@/context/StockContext";
 import { useColors } from "@/hooks/useColors";
 import { useLang } from "@/context/LanguageContext";
@@ -551,74 +550,36 @@ function ShopStockScreen() {
   );
 }
 
-// ─── LUCE stock screen (unchanged) ────────────────────────────────────────────
+// ─── LUCE stock screen ─────────────────────────────────────────────────────────
 
 function LuceStockScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { t, lang, toggleLang } = useLang();
-  const { role } = useRole();
+  const { t } = useLang();
   const { products } = useStock();
   const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
-  const isSearching = search.trim().length > 0;
-
-  const searchResults = useMemo(
+  const displayProducts = useMemo(
     () =>
-      isSearching
+      search.trim()
         ? products.filter(
             (p) =>
               p.name.toLowerCase().includes(search.toLowerCase()) ||
               p.category.toLowerCase().includes(search.toLowerCase())
           )
-        : [],
-    [products, search, isSearching]
+        : products,
+    [products, search]
   );
-
-  const categoryProducts = useMemo(
-    () => (selectedCategory ? products.filter((p) => p.category === selectedCategory) : []),
-    [products, selectedCategory]
-  );
-
-  const productsByCategory = useMemo(() => {
-    const map: Record<Category, Product[]> = {} as any;
-    for (const cat of CATEGORIES) map[cat] = products.filter((p) => p.category === cat);
-    return map;
-  }, [products]);
-
-  const handleBack = () => setSelectedCategory(null);
-
-  const headerTitle = isSearching
-    ? lang === "zh" ? "搜索结果" : "Search Results"
-    : selectedCategory
-    ? lang === "zh" ? CATEGORY_ZH[selectedCategory] : selectedCategory
-    : t.inventory;
-
-  const showBackBtn = !isSearching && selectedCategory !== null;
-
-  const rows: Category[][] = [];
-  for (let i = 0; i < CATEGORIES.length; i += LUCE_COLS) rows.push(CATEGORIES.slice(i, i + LUCE_COLS));
 
   return (
     <View style={[luceStyles.container, { backgroundColor: colors.background }]}>
       <View style={[luceStyles.header, { paddingTop: topPad + 16, backgroundColor: colors.background, borderBottomColor: colors.border }]}>
         <View style={luceStyles.titleRow}>
-          {showBackBtn && (
-            <TouchableOpacity style={luceStyles.backBtn} onPress={handleBack}>
-              <Feather name="arrow-left" size={22} color={colors.foreground} />
-            </TouchableOpacity>
-          )}
-          <Text style={[luceStyles.title, { color: colors.foreground }]}>{headerTitle}</Text>
-          {showBackBtn && (
-            <Text style={[luceStyles.count, { color: colors.mutedForeground }]}>
-              {categoryProducts.length} {lang === "zh" ? "件" : "items"}
-            </Text>
-          )}
+          <Text style={[luceStyles.title, { color: colors.foreground }]}>{t.inventory}</Text>
         </View>
         <View style={[luceStyles.searchBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Feather name="search" size={16} color={colors.mutedForeground} />
@@ -626,7 +587,7 @@ function LuceStockScreen() {
             placeholder={t.searchPieces}
             placeholderTextColor={colors.mutedForeground}
             value={search}
-            onChangeText={(v) => { setSearch(v); if (v.trim()) setSelectedCategory(null); }}
+            onChangeText={setSearch}
             style={[luceStyles.searchInput, { color: colors.foreground }]}
           />
           {!!search && (
@@ -637,82 +598,27 @@ function LuceStockScreen() {
         </View>
       </View>
 
-      {isSearching ? (
-        <FlatList
-          data={searchResults}
-          keyExtractor={(p) => p.id}
-          renderItem={({ item }) => (
-            <ProductCard
-              product={item}
-              onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
-            />
-          )}
-          contentContainerStyle={[luceStyles.list, { paddingBottom: bottomPad + 100 }]}
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            <View style={[luceStyles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Feather name="search" size={32} color={colors.mutedForeground} />
-              <Text style={[luceStyles.emptyTitle, { color: colors.foreground }]}>{t.noProductsFound}</Text>
-            </View>
-          }
-        />
-      ) : selectedCategory ? (
-        <FlatList
-          data={categoryProducts}
-          keyExtractor={(p) => p.id}
-          renderItem={({ item }) => (
-            <ProductCard
-              product={item}
-              onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
-            />
-          )}
-          contentContainerStyle={[luceStyles.list, { paddingBottom: bottomPad + 100 }]}
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            <View style={[luceStyles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Feather name="package" size={32} color={colors.mutedForeground} />
-              <Text style={[luceStyles.emptyTitle, { color: colors.foreground }]}>{t.noProductsFound}</Text>
-            </View>
-          }
-        />
-      ) : (
-        <ScrollView
-          contentContainerStyle={[luceStyles.grid, { paddingBottom: bottomPad + 100 }]}
-          showsVerticalScrollIndicator={false}
-        >
-          {rows.map((row, ri) => (
-            <View key={ri} style={luceStyles.row}>
-              {row.map((cat) => {
-                const catProducts = productsByCategory[cat];
-                const totalStock = catProducts.reduce((s, p) => s + p.quantity, 0);
-                const hasLow = catProducts.some((p) => p.quantity > 0 && p.quantity <= p.lowStockThreshold);
-                const hasOut = catProducts.some((p) => p.quantity === 0);
-                const statusColor = hasOut ? colors.destructive : hasLow ? "#E67E22" : colors.primary;
-                const displayName = lang === "zh" ? CATEGORY_ZH[cat] : cat;
-                return (
-                  <TouchableOpacity
-                    key={cat}
-                    style={[luceStyles.box, { width: LUCE_BOX, height: LUCE_BOX, backgroundColor: colors.card, borderColor: colors.border }]}
-                    onPress={() => setSelectedCategory(cat)}
-                    activeOpacity={0.72}
-                  >
-                    {catProducts.length > 0 && (
-                      <View style={[luceStyles.statusDot, { backgroundColor: statusColor }]} />
-                    )}
-                    <View style={[luceStyles.iconWrap, { backgroundColor: colors.muted }]}>
-                      <Feather name={CATEGORY_ICONS[cat]} size={18} color={colors.primary} />
-                    </View>
-                    <Text style={[luceStyles.boxName, { color: colors.foreground }]} numberOfLines={1} adjustsFontSizeToFit>
-                      {displayName}
-                    </Text>
-                    <Text style={[luceStyles.boxCount, { color: colors.mutedForeground }]}>{totalStock}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          ))}
-        </ScrollView>
-      )}
+      <FlatList
+        data={displayProducts}
+        keyExtractor={(p) => p.id}
+        numColumns={SHOP_COLS}
+        renderItem={({ item }) => (
+          <ShopProductTile
+            product={item}
+            inCart={false}
+            onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
+          />
+        )}
+        contentContainerStyle={[shopStyles.grid, { paddingBottom: bottomPad + 100 }]}
+        columnWrapperStyle={shopStyles.row}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <View style={[luceStyles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Feather name="package" size={32} color={colors.mutedForeground} />
+            <Text style={[luceStyles.emptyTitle, { color: colors.foreground }]}>{t.noProductsFound}</Text>
+          </View>
+        }
+      />
     </View>
   );
 }
