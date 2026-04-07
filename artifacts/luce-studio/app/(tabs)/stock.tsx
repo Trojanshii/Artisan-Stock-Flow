@@ -257,6 +257,7 @@ function ShopReview({ cart, onBack, onConfirm, submitting }: {
   const cartTotal = cartItems.reduce((s, i) => s + Math.max(0, i.product.salePrice * i.quantity - i.discount), 0);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const tabBarH = Platform.OS === "web" ? 84 : 0;
 
   return (
     <View style={[reviewStyles.container, { backgroundColor: colors.background }]}>
@@ -269,7 +270,7 @@ function ShopReview({ cart, onBack, onConfirm, submitting }: {
       </View>
 
       <ScrollView
-        contentContainerStyle={[reviewStyles.content, { paddingBottom: bottomPad + 120 }]}
+        contentContainerStyle={[reviewStyles.content, { paddingBottom: bottomPad + tabBarH + 120 }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -325,7 +326,7 @@ function ShopReview({ cart, onBack, onConfirm, submitting }: {
         </View>
       </ScrollView>
 
-      <View style={[reviewStyles.confirmBar, { paddingBottom: bottomPad + 12, borderTopColor: colors.border, backgroundColor: colors.background }]}>
+      <View style={[reviewStyles.confirmBar, { bottom: tabBarH, paddingBottom: bottomPad + 12, borderTopColor: colors.border, backgroundColor: colors.background }]}>
         <TouchableOpacity
           style={[reviewStyles.confirmBtn, { backgroundColor: submitting ? colors.muted : colors.primary }]}
           onPress={() => onConfirm(customer.trim())}
@@ -358,6 +359,7 @@ function ShopStockScreen() {
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const tabBarH = Platform.OS === "web" ? 84 : 0;
 
   const availableProducts = useMemo(() => products.filter((p) => p.quantity > 0), [products]);
 
@@ -508,7 +510,7 @@ function ShopStockScreen() {
         keyExtractor={(p) => p.id}
         numColumns={numColumns}
         columnWrapperStyle={shopStyles.row}
-        contentContainerStyle={[shopStyles.grid, { paddingBottom: bottomPad + (cartCount > 0 ? 100 : 40) }]}
+        contentContainerStyle={[shopStyles.grid, { paddingBottom: bottomPad + tabBarH + (cartCount > 0 ? 100 : 40) }]}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={[shopStyles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -527,7 +529,7 @@ function ShopStockScreen() {
 
       {/* Cart checkout bar */}
       {cartCount > 0 && (
-        <View style={[shopStyles.checkoutBar, { paddingBottom: bottomPad + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
+        <View style={[shopStyles.checkoutBar, { bottom: tabBarH, paddingBottom: bottomPad + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
           <View>
             <Text style={[shopStyles.checkoutCount, { color: colors.foreground }]}>{cartCount} item{cartCount !== 1 ? "s" : ""}</Text>
             <Text style={[shopStyles.checkoutTotal, { color: colors.primary }]}>¥{cartTotal.toFixed(2)}</Text>
