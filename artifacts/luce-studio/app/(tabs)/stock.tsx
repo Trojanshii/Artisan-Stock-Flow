@@ -410,6 +410,7 @@ function ShopStockScreen() {
       }
       setCart({});
       setStep("browse");
+      setSubmitting(false);
     } catch {
       setSubmitting(false);
       Alert.alert("Error", "Failed to record sale. Please try again.");

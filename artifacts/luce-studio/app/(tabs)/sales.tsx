@@ -61,10 +61,16 @@ export default function SalesScreen() {
   const filteredRevenue = filteredSales.reduce((s, x) => s + x.total, 0);
 
   const handleDelete = (id: string, productName: string) => {
-    Alert.alert(t.deleteSale, t.deleteSaleConfirm, [
-      { text: t.cancel, style: "cancel" },
-      { text: t.delete, style: "destructive", onPress: () => deleteSale(id, productName) },
-    ]);
+    if (Platform.OS === "web") {
+      if (window.confirm(t.deleteSaleConfirm)) {
+        deleteSale(id, productName);
+      }
+    } else {
+      Alert.alert(t.deleteSale, t.deleteSaleConfirm, [
+        { text: t.cancel, style: "cancel" },
+        { text: t.delete, style: "destructive", onPress: () => deleteSale(id, productName) },
+      ]);
+    }
   };
 
   const LUCE_FILTERS: { label: string; value: SalesFilter }[] = [
