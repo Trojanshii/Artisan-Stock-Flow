@@ -67,13 +67,13 @@ export default function LoginScreen() {
 
       <View style={styles.buttons}>
         <TouchableOpacity style={styles.shopBtn} onPress={handleShop} activeOpacity={0.8}>
-          <Feather name="shopping-bag" size={22} color="#C47A2B" style={styles.btnIcon} />
+          <Feather name="shopping-bag" size={22} color="#2A7A4B" style={styles.btnIcon} />
           <Text style={styles.shopBtnText}>SHOP</Text>
           <Text style={styles.btnSub}>Store worker access</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.luceBtn} onPress={openLuceModal} activeOpacity={0.8}>
-          <Feather name="lock" size={22} color="#FAF5EE" style={styles.btnIcon} />
+          <Feather name="lock" size={22} color="#FFFFFF" style={styles.btnIcon} />
           <Text style={styles.luceBtnText}>LUCE 🔒</Text>
           <Text style={styles.luceBtnSub}>Owner access</Text>
         </TouchableOpacity>
@@ -92,7 +92,7 @@ export default function LoginScreen() {
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowModal(false)} />
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Feather name="lock" size={20} color="#C47A2B" />
+              <Feather name="lock" size={20} color="#2A7A4B" />
               <Text style={styles.modalTitle}>Owner Access</Text>
             </View>
             <Text style={styles.modalDesc}>Enter the Luce password to continue.</Text>
@@ -101,7 +101,7 @@ export default function LoginScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Password"
-                placeholderTextColor="#8A8078"
+                placeholderTextColor="#8A9E8E"
                 secureTextEntry={!showPassword}
                 value={password}
                 onChangeText={(v) => { setPassword(v); setError(""); }}
@@ -113,7 +113,7 @@ export default function LoginScreen() {
                 style={styles.eyeBtn}
                 onPress={() => setShowPassword((v) => !v)}
               >
-                <Feather name={showPassword ? "eye-off" : "eye"} size={18} color="#8A8078" />
+                <Feather name={showPassword ? "eye-off" : "eye"} size={18} color="#8A9E8E" />
               </TouchableOpacity>
             </View>
 
@@ -132,7 +132,7 @@ export default function LoginScreen() {
                 disabled={loading}
               >
                 {loading ? (
-                  <ActivityIndicator size="small" color="#FAF5EE" />
+                  <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
                   <Text style={styles.confirmText}>Enter</Text>
                 )}
@@ -148,7 +148,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAF5EE",
+    backgroundColor: "#F5FBF6",
     justifyContent: "space-between",
     paddingHorizontal: 32,
   },
@@ -161,25 +161,25 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: 64,
     fontFamily: "Inter_700Bold",
-    color: "#0F0D0B",
+    color: "#0F1A12",
     letterSpacing: 16,
   },
   subtitle: {
     fontSize: 14,
     fontFamily: "Inter_500Medium",
-    color: "#C47A2B",
+    color: "#2A7A4B",
     letterSpacing: 10,
   },
   divider: {
     width: 40,
     height: 1,
-    backgroundColor: "#D4C4A0",
+    backgroundColor: "#C4DEC9",
     marginVertical: 20,
   },
   tagline: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",
-    color: "#8A8078",
+    color: "#5A7A65",
     letterSpacing: 1,
   },
   buttons: {
@@ -188,8 +188,8 @@ const styles = StyleSheet.create({
   },
   shopBtn: {
     backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#C47A2B",
+    borderWidth: 1.5,
+    borderColor: "#2A7A4B",
     borderRadius: 16,
     paddingVertical: 22,
     paddingHorizontal: 28,
@@ -203,25 +203,25 @@ const styles = StyleSheet.create({
   shopBtnText: {
     fontSize: 20,
     fontFamily: "Inter_700Bold",
-    color: "#C47A2B",
+    color: "#2A7A4B",
     flex: 1,
     letterSpacing: 4,
   },
   btnSub: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
-    color: "#8A8078",
+    color: "#5A7A65",
   },
   luceBtn: {
-    backgroundColor: "#0F0D0B",
+    backgroundColor: "#C62828",
     borderRadius: 16,
     paddingVertical: 22,
     paddingHorizontal: 28,
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    shadowColor: "#0F0D0B",
-    shadowOpacity: 0.25,
+    shadowColor: "#C62828",
+    shadowOpacity: 0.30,
     shadowOffset: { width: 0, height: 6 },
     shadowRadius: 16,
     elevation: 8,
@@ -229,14 +229,14 @@ const styles = StyleSheet.create({
   luceBtnText: {
     fontSize: 20,
     fontFamily: "Inter_700Bold",
-    color: "#FAF5EE",
+    color: "#FFFFFF",
     flex: 1,
     letterSpacing: 4,
   },
   luceBtnSub: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
-    color: "#FAF5EE80",
+    color: "rgba(255,255,255,0.7)",
   },
   modalOverlay: {
     flex: 1,
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 400,
     borderWidth: 1,
-    borderColor: "#D4C4A0",
+    borderColor: "#C4DEC9",
     gap: 16,
     zIndex: 10,
   },
@@ -264,20 +264,20 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontFamily: "Inter_700Bold",
-    color: "#0F0D0B",
+    color: "#0F1A12",
   },
   modalDesc: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: "#6B5E52",
+    color: "#5A7A65",
   },
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F0EBE3",
+    backgroundColor: "#E8F5EC",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#D4C4A0",
+    borderColor: "#C4DEC9",
     paddingHorizontal: 16,
   },
   input: {
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     height: 52,
     fontSize: 16,
     fontFamily: "Inter_400Regular",
-    color: "#0F0D0B",
+    color: "#0F1A12",
   },
   eyeBtn: {
     padding: 8,
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",
-    color: "#E05A4E",
+    color: "#C62828",
   },
   modalActions: {
     flexDirection: "row",
@@ -304,21 +304,21 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: "#F0EBE3",
+    backgroundColor: "#E8F5EC",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#D4C4A0",
+    borderColor: "#C4DEC9",
   },
   cancelText: {
     fontSize: 15,
     fontFamily: "Inter_600SemiBold",
-    color: "#6B5E52",
+    color: "#5A7A65",
   },
   confirmBtn: {
     flex: 1,
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: "#C47A2B",
+    backgroundColor: "#2A7A4B",
     alignItems: "center",
   },
   confirmBtnDisabled: {
@@ -327,6 +327,6 @@ const styles = StyleSheet.create({
   confirmText: {
     fontSize: 15,
     fontFamily: "Inter_600SemiBold",
-    color: "#FAF5EE",
+    color: "#FFFFFF",
   },
 });

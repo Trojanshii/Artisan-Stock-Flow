@@ -51,8 +51,8 @@ export default function RoleSelectScreen() {
           onPress={() => setRole("SHOP")}
           activeOpacity={0.75}
         >
-          <View style={[styles.roleIcon, { backgroundColor: "#FFF3CD" }]}>
-            <Feather name="shopping-bag" size={32} color="#C47A2B" />
+          <View style={[styles.roleIcon, { backgroundColor: "#DFF0E4" }]}>
+            <Feather name="shopping-bag" size={32} color="#2A7A4B" />
           </View>
           <Text style={[styles.roleName, { color: colors.foreground }]}>SHOP</Text>
           <Text style={[styles.roleDesc, { color: colors.mutedForeground }]}>
@@ -66,8 +66,8 @@ export default function RoleSelectScreen() {
             <PermRow icon="x" label={lang === "zh" ? "管理库存" : "Manage stock"} ok={false} />
             <PermRow icon="x" label={lang === "zh" ? "添加/删除商品" : "Add / delete items"} ok={false} />
           </View>
-          <View style={[styles.chooseBtn, { backgroundColor: "#FFF3CD", borderColor: "#F5C842" }]}>
-            <Text style={[styles.chooseBtnText, { color: "#7D5A00" }]}>
+          <View style={[styles.chooseBtn, { backgroundColor: "#DFF0E4", borderColor: "#C4DEC9" }]}>
+            <Text style={[styles.chooseBtnText, { color: "#2A7A4B" }]}>
               {lang === "zh" ? "以店员身份进入" : "Enter as Shop Staff"}
             </Text>
           </View>
@@ -105,7 +105,7 @@ export default function RoleSelectScreen() {
 }
 
 function PermRow({ icon, label, ok, accentMode }: { icon: string; label: string; ok: boolean; accentMode?: boolean }) {
-  const color = accentMode ? (ok ? "rgba(250,245,237,0.9)" : "rgba(250,245,237,0.45)") : (ok ? "#4A7C59" : "#C0392B");
+  const color = accentMode ? (ok ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.45)") : (ok ? "#2A7A4B" : "#C62828");
   return (
     <View style={styles.permRow}>
       <Feather name={ok ? "check" : "x"} size={13} color={color} />

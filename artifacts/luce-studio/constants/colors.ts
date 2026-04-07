@@ -1,34 +1,34 @@
 const colors = {
   light: {
-    text: "#1A1410",
-    tint: "#C47A2B",
+    text: "#0F1A12",
+    tint: "#2A7A4B",
 
-    background: "#FAF5ED",
-    foreground: "#1A1410",
+    background: "#F5FBF6",
+    foreground: "#0F1A12",
 
-    card: "#FFF8EC",
-    cardForeground: "#1A1410",
+    card: "#FFFFFF",
+    cardForeground: "#0F1A12",
 
-    primary: "#C47A2B",
-    primaryForeground: "#FAF5ED",
+    primary: "#2A7A4B",
+    primaryForeground: "#FFFFFF",
 
-    secondary: "#F5C842",
-    secondaryForeground: "#1A1410",
+    secondary: "#C62828",
+    secondaryForeground: "#FFFFFF",
 
-    muted: "#EDE5D4",
-    mutedForeground: "#8A6E4A",
+    muted: "#DFF0E4",
+    mutedForeground: "#5A7A65",
 
-    accent: "#F5C842",
-    accentForeground: "#1A1410",
+    accent: "#C62828",
+    accentForeground: "#FFFFFF",
 
-    destructive: "#C0392B",
-    destructiveForeground: "#FAF5ED",
+    destructive: "#C62828",
+    destructiveForeground: "#FFFFFF",
 
-    border: "#D4C4A0",
-    input: "#EDE5D4",
+    border: "#C4DEC9",
+    input: "#DFF0E4",
 
-    surface: "#FFFBF2",
-    overlay: "rgba(26,20,16,0.5)",
+    surface: "#FAFFF9",
+    overlay: "rgba(15,26,18,0.5)",
   },
 
   radius: 12,

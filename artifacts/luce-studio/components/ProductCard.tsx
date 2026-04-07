@@ -28,7 +28,7 @@ export default function ProductCard({ product, onPress, onSell }: ProductCardPro
   const isLow = product.quantity <= product.lowStockThreshold;
   const isOut = product.quantity === 0;
 
-  const stockColor = isOut ? colors.destructive : isLow ? "#C47A2B" : "#4A7C59";
+  const stockColor = isOut ? colors.destructive : isLow ? "#E67E22" : colors.primary;
 
   return (
     <TouchableOpacity
@@ -59,7 +59,7 @@ export default function ProductCard({ product, onPress, onSell }: ProductCardPro
           <Text style={[styles.price, { color: colors.primary }]}>
             ¥{product.salePrice.toFixed(2)}
           </Text>
-          <View style={[styles.stockBadge, { backgroundColor: isOut ? "#FCE8E6" : isLow ? "#FFF3CD" : "#E8F5E9" }]}>
+          <View style={[styles.stockBadge, { backgroundColor: isOut ? "#FDECEA" : isLow ? "#FFF3E0" : "#E8F5EC" }]}>
             <Text style={[styles.stockText, { color: stockColor }]}>
               {product.quantity} {t.inStock}
             </Text>

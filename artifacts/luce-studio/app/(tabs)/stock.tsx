@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
@@ -92,7 +93,11 @@ function ShopProductTile({ product, inCart, onPress }: {
           <Feather name={CATEGORY_ICONS[product.category] ?? "package"} size={36} color={colors.mutedForeground} />
         </View>
       )}
-      <View style={shopStyles.tileOverlay} />
+      <LinearGradient
+        colors={["transparent", "rgba(0,0,0,0.18)", "rgba(0,0,0,0.72)"]}
+        locations={[0.2, 0.5, 1]}
+        style={[StyleSheet.absoluteFill, { borderRadius: 14 }]}
+      />
       <View style={shopStyles.tileBottom}>
         <Text style={shopStyles.tileName} numberOfLines={2}>{product.name}</Text>
         <Text style={shopStyles.tilePrice}>¥{product.salePrice.toFixed(0)}</Text>
@@ -682,7 +687,7 @@ function LuceStockScreen() {
                 const totalStock = catProducts.reduce((s, p) => s + p.quantity, 0);
                 const hasLow = catProducts.some((p) => p.quantity > 0 && p.quantity <= p.lowStockThreshold);
                 const hasOut = catProducts.some((p) => p.quantity === 0);
-                const statusColor = hasOut ? colors.destructive : hasLow ? "#C47A2B" : "#4A7C59";
+                const statusColor = hasOut ? colors.destructive : hasLow ? "#E67E22" : colors.primary;
                 const displayName = lang === "zh" ? CATEGORY_ZH[cat] : cat;
                 return (
                   <TouchableOpacity
@@ -813,15 +818,6 @@ const shopStyles = StyleSheet.create({
     borderWidth: 2,
     position: "relative",
   },
-  tileOverlay: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: "55%",
-    background: "transparent",
-    backgroundColor: "rgba(0,0,0,0.45)",
-  },
   tileBottom: {
     position: "absolute",
     bottom: 0,
@@ -831,17 +827,17 @@ const shopStyles = StyleSheet.create({
     gap: 2,
   },
   tileName: {
-    color: "#fff",
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-    textShadowColor: "rgba(0,0,0,0.6)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontFamily: "Inter_700Bold",
+    letterSpacing: -0.2,
+    lineHeight: 18,
   },
   tilePrice: {
-    color: "rgba(255,255,255,0.85)",
+    color: "rgba(255,255,255,0.80)",
     fontSize: 12,
-    fontFamily: "Inter_500Medium",
+    fontFamily: "Inter_600SemiBold",
+    marginTop: 2,
   },
   cartBadge: {
     position: "absolute",

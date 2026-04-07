@@ -137,9 +137,9 @@ export default function AddProductScreen() {
         </View>
 
         {costPrice && salePrice && parseFloat(salePrice) > 0 && (
-          <View style={[styles.marginBox, { backgroundColor: "#E8F5E9", borderColor: "#A5D6A7" }]}>
-            <Text style={[styles.marginLabel, { color: "#4A7C59" }]}>{t.profitMargin}</Text>
-            <Text style={[styles.marginValue, { color: "#4A7C59" }]}>
+          <View style={[styles.marginBox, { backgroundColor: "#E8F5EC", borderColor: "#C4DEC9" }]}>
+            <Text style={[styles.marginLabel, { color: "#2A7A4B" }]}>{t.profitMargin}</Text>
+            <Text style={[styles.marginValue, { color: "#2A7A4B" }]}>
               {(((parseFloat(salePrice) - parseFloat(costPrice || "0")) / parseFloat(salePrice)) * 100).toFixed(1)}%
             </Text>
           </View>

@@ -33,17 +33,17 @@ const ALL_CATEGORIES: Category[] = [
 ];
 
 const CATEGORY_COLORS: Record<Category, string> = {
-  Keychains: "#C47A2B",
-  Bags: "#4A7C59",
+  Keychains: "#2A7A4B",
+  Bags: "#2A7A4B",
   Mugs: "#7D3C98",
   Cups: "#2874A6",
-  Vases: "#B03A2E",
+  Vases: "#C62828",
   Stickers: "#1A7C7C",
   Plates: "#2874A6",
-  Carpets: "#6B5E52",
-  Accessories: "#C47A2B",
-  Paintings: "#4A7C59",
-  Other: "#6B5E52",
+  Carpets: "#5A7A65",
+  Accessories: "#2A7A4B",
+  Paintings: "#2A7A4B",
+  Other: "#5A7A65",
 };
 
 type CartItem = {
@@ -350,7 +350,7 @@ export default function RecordSaleScreen() {
               ]}
               onPress={() => setActiveCategory(cat as Category | "All")}
             >
-              <Text style={[styles.categoryChipText, { color: isActive ? "#FAF5EE" : colors.foreground }]}>
+              <Text style={[styles.categoryChipText, { color: isActive ? "#FFFFFF" : colors.foreground }]}>
                 {cat}
               </Text>
             </TouchableOpacity>

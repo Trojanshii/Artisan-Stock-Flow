@@ -81,14 +81,14 @@ export default function DashboardScreen() {
           {lowStockItems.map((p) => (
             <TouchableOpacity
               key={p.id}
-              style={[styles.alertRow, { backgroundColor: "#FFF3CD", borderColor: "#F5C842" }]}
+              style={[styles.alertRow, { backgroundColor: "#FDECEA", borderColor: "#C62828" }]}
               onPress={() => router.push({ pathname: "/product/[id]", params: { id: p.id } })}
             >
-              <Feather name="alert-triangle" size={16} color="#C47A2B" />
-              <Text style={[styles.alertText, { color: "#5C3D0E" }]}>
+              <Feather name="alert-triangle" size={16} color="#C62828" />
+              <Text style={[styles.alertText, { color: "#7B1010" }]}>
                 {p.name} — {t.onlyLeft} {p.quantity} {t.pieces}
               </Text>
-              <Feather name="chevron-right" size={14} color="#C47A2B" />
+              <Feather name="chevron-right" size={14} color="#C62828" />
             </TouchableOpacity>
           ))}
         </View>
@@ -123,8 +123,8 @@ export default function DashboardScreen() {
               ]}
             >
               <Text style={[styles.invName, { color: colors.foreground }]} numberOfLines={1}>{p.name}</Text>
-              <View style={[styles.qtyBadge, { backgroundColor: p.quantity === 0 ? "#FCE8E6" : p.quantity <= p.lowStockThreshold ? "#FFF3CD" : "#E8F5E9" }]}>
-                <Text style={[styles.qtyText, { color: p.quantity === 0 ? colors.destructive : p.quantity <= p.lowStockThreshold ? "#C47A2B" : "#4A7C59" }]}>
+              <View style={[styles.qtyBadge, { backgroundColor: p.quantity === 0 ? "#FDECEA" : p.quantity <= p.lowStockThreshold ? "#FFF3E0" : "#E8F5EC" }]}>
+                <Text style={[styles.qtyText, { color: p.quantity === 0 ? colors.destructive : p.quantity <= p.lowStockThreshold ? "#E67E22" : colors.primary }]}>
                   {p.quantity}
                 </Text>
               </View>

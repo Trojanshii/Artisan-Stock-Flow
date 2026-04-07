@@ -88,8 +88,8 @@ export default function ProductDetailScreen() {
   };
 
   const stockStatusLabel = isOut ? t.outOfStock : isLow ? t.lowStockBadge : t.inStock;
-  const stockStatusBg = isOut ? "#FCE8E6" : isLow ? "#FFF3CD" : "#E8F5E9";
-  const stockStatusColor = isOut ? colors.destructive : isLow ? "#C47A2B" : "#4A7C59";
+  const stockStatusBg = isOut ? "#FDECEA" : isLow ? "#FFF3E0" : "#E8F5EC";
+  const stockStatusColor = isOut ? colors.destructive : isLow ? "#E67E22" : colors.primary;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -155,7 +155,7 @@ export default function ProductDetailScreen() {
                 </View>
                 <View style={styles.priceItem}>
                   <Text style={[styles.priceLabel, { color: colors.mutedForeground }]}>{t.margin}</Text>
-                  <Text style={[styles.priceValue, { color: "#4A7C59" }]}>
+                  <Text style={[styles.priceValue, { color: colors.primary }]}>
                     {product.salePrice > 0 ? (((product.salePrice - product.costPrice) / product.salePrice) * 100).toFixed(0) : 0}%
                   </Text>
                 </View>

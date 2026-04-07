@@ -21,16 +21,16 @@ export default function StatCard({
   const colors = useColors();
 
   const bgColor = warning
-    ? "#FFF3CD"
+    ? "#FFF3E0"
     : accent
     ? colors.primary
     : colors.card;
   const fgColor = warning
-    ? "#7D5A00"
+    ? "#8C5800"
     : accent
     ? colors.primaryForeground
     : colors.foreground;
-  const iconColor = warning ? "#C47A2B" : accent ? colors.primaryForeground : colors.primary;
+  const iconColor = warning ? "#E67E22" : accent ? colors.primaryForeground : colors.primary;
 
   return (
     <View style={[styles.card, { backgroundColor: bgColor, borderColor: colors.border }]}>
@@ -38,7 +38,7 @@ export default function StatCard({
         <Feather name={icon} size={18} color={iconColor} />
       </View>
       <Text style={[styles.value, { color: fgColor }]}>{value}</Text>
-      <Text style={[styles.label, { color: warning ? "#7D5A00" : accent ? "rgba(250,245,237,0.8)" : colors.mutedForeground }]}>
+      <Text style={[styles.label, { color: warning ? "#8C5800" : accent ? "rgba(255,255,255,0.75)" : colors.mutedForeground }]}>
         {label}
       </Text>
     </View>

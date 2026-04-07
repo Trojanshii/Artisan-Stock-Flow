@@ -25,21 +25,21 @@ const ACTION_ICONS: Record<HistoryActionType, keyof typeof Feather.glyphMap> = {
 };
 
 const ACTION_COLORS: Record<HistoryActionType, string> = {
-  sale_added: "#4A7C59",
-  sale_deleted: "#C0392B",
+  sale_added: "#2A7A4B",
+  sale_deleted: "#C62828",
   product_added: "#2874A6",
-  product_deleted: "#C0392B",
+  product_deleted: "#C62828",
   product_updated: "#7D3C98",
-  stock_adjusted: "#C47A2B",
+  stock_adjusted: "#E67E22",
 };
 
 const ACTION_BG: Record<HistoryActionType, string> = {
-  sale_added: "#E8F5E9",
-  sale_deleted: "#FCE8E6",
+  sale_added: "#E8F5EC",
+  sale_deleted: "#FDECEA",
   product_added: "#EBF5FB",
-  product_deleted: "#FCE8E6",
+  product_deleted: "#FDECEA",
   product_updated: "#F5EEF8",
-  stock_adjusted: "#FFF3CD",
+  stock_adjusted: "#FFF3E0",
 };
 
 function getActionLabel(type: HistoryActionType, t: ReturnType<typeof useLang>["t"]) {
