@@ -25,6 +25,8 @@ export default function FloatingActionButton() {
 
   const isShop = role === "SHOP";
 
+  if (isShop) return null;
+
   const rotate = React.useRef(new Animated.Value(0)).current;
   const option1Y = React.useRef(new Animated.Value(0)).current;
   const option1Opacity = React.useRef(new Animated.Value(0)).current;
