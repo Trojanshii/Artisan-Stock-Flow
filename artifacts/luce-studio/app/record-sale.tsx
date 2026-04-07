@@ -171,15 +171,14 @@ export default function RecordSaleScreen() {
           note: note.trim(),
         });
       }
-      Alert.alert(
-        "Sale Recorded",
-        `${cartItems.length} item${cartItems.length > 1 ? "s" : ""} · ¥${cartTotal.toFixed(2)}`,
-        [{ text: "Done", onPress: () => router.back() }]
-      );
+      setCart({});
+      setCustomer("");
+      setNote("");
+      router.back();
     } catch {
+      setSubmitting(false);
       Alert.alert("Error", "Failed to record sale. Please try again.");
     }
-    setSubmitting(false);
   }
 
   const categoriesWithActive = useMemo(() => {
