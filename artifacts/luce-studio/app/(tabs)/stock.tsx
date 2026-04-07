@@ -1,16 +1,21 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
+  Alert,
   Dimensions,
   FlatList,
+  KeyboardAvoidingView,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,107 +25,530 @@ import { useColors } from "@/hooks/useColors";
 import { useLang } from "@/context/LanguageContext";
 import { useRole } from "@/context/RoleContext";
 
+// ─── Shared constants ──────────────────────────────────────────────────────────
+
 const CATEGORIES: Category[] = [
-  "Keychains",
-  "Bags",
-  "Mugs",
-  "Cups",
-  "Vases",
-  "Stickers",
-  "Plates",
-  "Carpets",
-  "Accessories",
-  "Paintings",
-  "Other",
+  "Keychains", "Bags", "Mugs", "Cups", "Vases", "Stickers",
+  "Plates", "Carpets", "Accessories", "Paintings", "Other",
 ];
 
 const CATEGORY_ICONS: Record<Category, keyof typeof Feather.glyphMap> = {
-  Keychains: "key",
-  Bags: "shopping-bag",
-  Mugs: "coffee",
-  Cups: "droplet",
-  Vases: "box",
-  Stickers: "tag",
-  Plates: "disc",
-  Carpets: "grid",
-  Accessories: "watch",
-  Paintings: "image",
-  Other: "package",
+  Keychains: "key", Bags: "shopping-bag", Mugs: "coffee", Cups: "droplet",
+  Vases: "box", Stickers: "tag", Plates: "disc", Carpets: "grid",
+  Accessories: "watch", Paintings: "image", Other: "package",
 };
 
 const CATEGORY_ZH: Record<Category, string> = {
-  Keychains: "钥匙扣",
-  Bags: "包",
-  Mugs: "马克杯",
-  Cups: "杯子",
-  Vases: "花瓶",
-  Stickers: "贴纸",
-  Plates: "盘子",
-  Carpets: "地毯",
-  Accessories: "配饰",
-  Paintings: "画",
-  Other: "其他",
+  Keychains: "钥匙扣", Bags: "包", Mugs: "马克杯", Cups: "杯子",
+  Vases: "花瓶", Stickers: "贴纸", Plates: "盘子", Carpets: "地毯",
+  Accessories: "配饰", Paintings: "画", Other: "其他",
 };
 
-const COLS = 4;
 const SCREEN_W = Dimensions.get("window").width;
 const H_PAD = 16;
-const GAP = 8;
-const BOX_SIZE = Math.floor((SCREEN_W - H_PAD * 2 - GAP * (COLS - 1)) / COLS);
+const LUCE_COLS = 4;
+const LUCE_GAP = 8;
+const LUCE_BOX = Math.floor((SCREEN_W - H_PAD * 2 - LUCE_GAP * (LUCE_COLS - 1)) / LUCE_COLS);
 
-interface CategoryBoxProps {
-  category: Category;
-  products: Product[];
+const SHOP_COLS = 2;
+const SHOP_GAP = 10;
+const SHOP_TILE = Math.floor((SCREEN_W - H_PAD * 2 - SHOP_GAP * (SHOP_COLS - 1)) / SHOP_COLS);
+
+// ─── Cart types ────────────────────────────────────────────────────────────────
+
+type CartItem = {
+  product: Product;
+  quantity: number;
+  discount: number;
+  note: string;
+};
+
+// ─── SHOP: Product image tile ──────────────────────────────────────────────────
+
+function ShopProductTile({ product, inCart, onPress }: {
+  product: Product;
+  inCart: boolean;
   onPress: () => void;
-  showStatus: boolean;
-}
-
-function CategoryBox({ category, products, onPress, showStatus }: CategoryBoxProps) {
+}) {
   const colors = useColors();
-  const { lang } = useLang();
-  const total = products.length;
-  const totalStock = products.reduce((s, p) => s + p.quantity, 0);
-  const hasLow = products.some((p) => p.quantity > 0 && p.quantity <= p.lowStockThreshold);
-  const hasOut = products.some((p) => p.quantity === 0);
-  const displayName = lang === "zh" ? CATEGORY_ZH[category] : category;
-
-  const statusColor = hasOut ? colors.destructive : hasLow ? "#C47A2B" : "#4A7C59";
-
   return (
     <TouchableOpacity
       style={[
-        styles.box,
-        {
-          width: BOX_SIZE,
-          height: BOX_SIZE,
-          backgroundColor: colors.card,
-          borderColor: colors.border,
-        },
+        shopStyles.tile,
+        { width: SHOP_TILE, height: SHOP_TILE, borderColor: inCart ? colors.primary : "transparent" },
       ]}
       onPress={onPress}
-      activeOpacity={0.72}
+      activeOpacity={0.85}
     >
-      {showStatus && total > 0 && (
-        <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+      {product.imageUri ? (
+        <Image
+          source={{ uri: product.imageUri }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={200}
+        />
+      ) : (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.muted, alignItems: "center", justifyContent: "center" }]}>
+          <Feather name={CATEGORY_ICONS[product.category] ?? "package"} size={36} color={colors.mutedForeground} />
+        </View>
       )}
-      <View style={[styles.boxIconWrap, { backgroundColor: colors.muted }]}>
-        <Feather name={CATEGORY_ICONS[category]} size={18} color={colors.primary} />
+      <View style={shopStyles.tileOverlay} />
+      <View style={shopStyles.tileBottom}>
+        <Text style={shopStyles.tileName} numberOfLines={2}>{product.name}</Text>
+        <Text style={shopStyles.tilePrice}>¥{product.salePrice.toFixed(0)}</Text>
       </View>
-      <Text
-        style={[styles.boxName, { color: colors.foreground }]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {displayName}
-      </Text>
-      <Text style={[styles.boxCount, { color: colors.mutedForeground }]}>
-        {totalStock}
-      </Text>
+      {inCart && (
+        <View style={[shopStyles.cartBadge, { backgroundColor: colors.primary }]}>
+          <Feather name="check" size={12} color="#fff" />
+        </View>
+      )}
     </TouchableOpacity>
   );
 }
 
-export default function StockScreen() {
+// ─── SHOP: Add-to-cart modal ───────────────────────────────────────────────────
+
+function AddToCartModal({ product, onClose, onAdd }: {
+  product: Product | null;
+  onClose: () => void;
+  onAdd: (qty: number, note: string, discount: number) => void;
+}) {
+  const colors = useColors();
+  const [qty, setQty] = useState(1);
+  const [note, setNote] = useState("");
+  const [discountText, setDiscountText] = useState("");
+
+  const discount = parseFloat(discountText) || 0;
+  const subtotal = product ? product.salePrice * qty : 0;
+  const total = Math.max(0, subtotal - discount);
+
+  function handleAdd() {
+    if (!product) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    onAdd(qty, note.trim(), discount);
+    setQty(1);
+    setNote("");
+    setDiscountText("");
+  }
+
+  if (!product) return null;
+
+  return (
+    <Modal transparent animationType="slide" visible={!!product} onRequestClose={onClose}>
+      <TouchableWithoutFeedback onPress={onClose}>
+        <View style={shopStyles.modalBackdrop} />
+      </TouchableWithoutFeedback>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={shopStyles.modalSheetWrap}
+      >
+        <View style={[shopStyles.modalSheet, { backgroundColor: colors.card }]}>
+          <View style={[shopStyles.modalHandle, { backgroundColor: colors.border }]} />
+
+          {/* Product header */}
+          <View style={shopStyles.modalHeader}>
+            {product.imageUri ? (
+              <Image
+                source={{ uri: product.imageUri }}
+                style={[shopStyles.modalThumb, { borderColor: colors.border }]}
+                contentFit="cover"
+              />
+            ) : (
+              <View style={[shopStyles.modalThumb, { backgroundColor: colors.muted, borderColor: colors.border, alignItems: "center", justifyContent: "center" }]}>
+                <Feather name={CATEGORY_ICONS[product.category] ?? "package"} size={24} color={colors.mutedForeground} />
+              </View>
+            )}
+            <View style={{ flex: 1 }}>
+              <Text style={[shopStyles.modalName, { color: colors.foreground }]} numberOfLines={2}>{product.name}</Text>
+              <Text style={[shopStyles.modalCategory, { color: colors.mutedForeground }]}>{product.category}</Text>
+              <Text style={[shopStyles.modalBasePrice, { color: colors.primary }]}>¥{product.salePrice.toFixed(2)} each</Text>
+            </View>
+          </View>
+
+          <View style={[shopStyles.modalDivider, { backgroundColor: colors.border }]} />
+
+          {/* Quantity */}
+          <View style={shopStyles.modalRow}>
+            <Text style={[shopStyles.modalLabel, { color: colors.foreground }]}>Quantity</Text>
+            <View style={shopStyles.stepper}>
+              <TouchableOpacity
+                style={[shopStyles.stepBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
+                onPress={() => setQty(q => Math.max(1, q - 1))}
+              >
+                <Feather name="minus" size={16} color={colors.foreground} />
+              </TouchableOpacity>
+              <Text style={[shopStyles.stepQty, { color: colors.foreground }]}>{qty}</Text>
+              <TouchableOpacity
+                style={[shopStyles.stepBtn, { backgroundColor: colors.primary }]}
+                onPress={() => setQty(q => Math.min(product.quantity, q + 1))}
+                disabled={qty >= product.quantity}
+              >
+                <Feather name="plus" size={16} color="#fff" />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Discount */}
+          <View style={shopStyles.modalRow}>
+            <Text style={[shopStyles.modalLabel, { color: colors.foreground }]}>Discount (¥)</Text>
+            <View style={[shopStyles.discountInput, { borderColor: colors.border, backgroundColor: colors.background }]}>
+              <Text style={[{ color: colors.mutedForeground, fontSize: 15 }]}>¥</Text>
+              <TextInput
+                style={[shopStyles.discountField, { color: colors.foreground }]}
+                value={discountText}
+                onChangeText={setDiscountText}
+                placeholder="0"
+                placeholderTextColor={colors.mutedForeground}
+                keyboardType="decimal-pad"
+              />
+            </View>
+          </View>
+
+          {/* Note */}
+          <View style={[shopStyles.noteBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <Feather name="message-square" size={15} color={colors.mutedForeground} />
+            <TextInput
+              style={[shopStyles.noteField, { color: colors.foreground }]}
+              value={note}
+              onChangeText={setNote}
+              placeholder="Note (optional)"
+              placeholderTextColor={colors.mutedForeground}
+              multiline
+            />
+          </View>
+
+          {/* Total + Add */}
+          <View style={shopStyles.modalFooter}>
+            <View>
+              <Text style={[{ color: colors.mutedForeground, fontSize: 12, fontFamily: "Inter_400Regular" }]}>Total</Text>
+              <Text style={[shopStyles.modalTotal, { color: colors.primary }]}>¥{total.toFixed(2)}</Text>
+            </View>
+            <TouchableOpacity
+              style={[shopStyles.addBtn, { backgroundColor: colors.primary }]}
+              onPress={handleAdd}
+            >
+              <Feather name="shopping-cart" size={18} color="#fff" />
+              <Text style={[shopStyles.addBtnText]}>Add to Cart</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+// ─── SHOP: Review step ─────────────────────────────────────────────────────────
+
+function ShopReview({ cart, onBack, onConfirm, submitting }: {
+  cart: Record<string, CartItem>;
+  onBack: () => void;
+  onConfirm: (customer: string) => void;
+  submitting: boolean;
+}) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const [customer, setCustomer] = useState("");
+  const cartItems = Object.values(cart);
+  const cartTotal = cartItems.reduce((s, i) => s + Math.max(0, i.product.salePrice * i.quantity - i.discount), 0);
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  return (
+    <View style={[reviewStyles.container, { backgroundColor: colors.background }]}>
+      <View style={[reviewStyles.nav, { paddingTop: topPad + 10, borderBottomColor: colors.border, backgroundColor: colors.background }]}>
+        <TouchableOpacity onPress={onBack}>
+          <Feather name="arrow-left" size={24} color={colors.foreground} />
+        </TouchableOpacity>
+        <Text style={[reviewStyles.navTitle, { color: colors.foreground }]}>Review Sale</Text>
+        <View style={{ width: 24 }} />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={[reviewStyles.content, { paddingBottom: bottomPad + 120 }]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={[reviewStyles.sectionLabel, { color: colors.mutedForeground }]}>ITEMS</Text>
+
+        {cartItems.map((item) => {
+          const itemTotal = Math.max(0, item.product.salePrice * item.quantity - item.discount);
+          return (
+            <View key={item.product.id} style={[reviewStyles.row, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              {item.product.imageUri ? (
+                <Image source={{ uri: item.product.imageUri }} style={reviewStyles.rowThumb} contentFit="cover" />
+              ) : (
+                <View style={[reviewStyles.rowThumb, { backgroundColor: colors.muted, alignItems: "center", justifyContent: "center" }]}>
+                  <Feather name="package" size={16} color={colors.mutedForeground} />
+                </View>
+              )}
+              <View style={{ flex: 1 }}>
+                <Text style={[reviewStyles.rowName, { color: colors.foreground }]} numberOfLines={1}>{item.product.name}</Text>
+                <Text style={[reviewStyles.rowMeta, { color: colors.mutedForeground }]}>
+                  {item.quantity}x · ¥{item.product.salePrice.toFixed(2)}
+                  {item.discount > 0 ? ` − ¥${item.discount.toFixed(2)} disc.` : ""}
+                </Text>
+                {item.note ? (
+                  <Text style={[reviewStyles.rowNote, { color: colors.mutedForeground }]} numberOfLines={1}>"{item.note}"</Text>
+                ) : null}
+              </View>
+              <Text style={[reviewStyles.rowTotal, { color: colors.primary }]}>¥{itemTotal.toFixed(2)}</Text>
+            </View>
+          );
+        })}
+
+        <View style={{ height: 12 }} />
+        <Text style={[reviewStyles.sectionLabel, { color: colors.mutedForeground }]}>CUSTOMER (OPTIONAL)</Text>
+        <View style={[reviewStyles.inputBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Feather name="user" size={16} color={colors.mutedForeground} />
+          <TextInput
+            style={[reviewStyles.textInput, { color: colors.foreground }]}
+            placeholder="Customer name"
+            placeholderTextColor={colors.mutedForeground}
+            value={customer}
+            onChangeText={setCustomer}
+            autoCapitalize="words"
+          />
+        </View>
+
+        <View style={[reviewStyles.totalBox, { backgroundColor: colors.primary }]}>
+          <Text style={{ color: "rgba(250,245,237,0.7)", fontSize: 12, fontFamily: "Inter_400Regular" }}>
+            {cartItems.length} item{cartItems.length !== 1 ? "s" : ""}
+          </Text>
+          <Text style={[reviewStyles.totalValue, { color: colors.primaryForeground }]}>
+            ¥{cartTotal.toFixed(2)}
+          </Text>
+        </View>
+      </ScrollView>
+
+      <View style={[reviewStyles.confirmBar, { paddingBottom: bottomPad + 12, borderTopColor: colors.border, backgroundColor: colors.background }]}>
+        <TouchableOpacity
+          style={[reviewStyles.confirmBtn, { backgroundColor: submitting ? colors.muted : colors.primary }]}
+          onPress={() => onConfirm(customer.trim())}
+          disabled={submitting}
+        >
+          <Feather name="check" size={20} color={submitting ? colors.mutedForeground : "#fff"} />
+          <Text style={[reviewStyles.confirmBtnText, { color: submitting ? colors.mutedForeground : "#fff" }]}>
+            {submitting ? "Recording…" : "Confirm Sale"}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+// ─── SHOP stock screen ─────────────────────────────────────────────────────────
+
+function ShopStockScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { products, addSale } = useStock();
+  const { lang, toggleLang, t } = useLang();
+
+  const [search, setSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState<Category | "All">("All");
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [cart, setCart] = useState<Record<string, CartItem>>({});
+  const [step, setStep] = useState<"browse" | "review">("browse");
+  const [submitting, setSubmitting] = useState(false);
+
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  const availableProducts = useMemo(() => products.filter((p) => p.quantity > 0), [products]);
+
+  const presentCategories = useMemo(
+    () => ["All" as const, ...CATEGORIES.filter((c) => availableProducts.some((p) => p.category === c))],
+    [availableProducts]
+  );
+
+  const filtered = useMemo(() => {
+    let list = availableProducts;
+    if (activeCategory !== "All") list = list.filter((p) => p.category === activeCategory);
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter((p) => p.name.toLowerCase().includes(q));
+    }
+    return list;
+  }, [availableProducts, activeCategory, search]);
+
+  const cartItems = Object.values(cart);
+  const cartCount = cartItems.reduce((s, i) => s + i.quantity, 0);
+  const cartTotal = cartItems.reduce((s, i) => s + Math.max(0, i.product.salePrice * i.quantity - i.discount), 0);
+
+  function handleAddToCart(qty: number, note: string, discount: number) {
+    if (!selectedProduct) return;
+    setCart((prev) => ({
+      ...prev,
+      [selectedProduct.id]: { product: selectedProduct, quantity: qty, note, discount },
+    }));
+    setSelectedProduct(null);
+  }
+
+  async function handleConfirm(customer: string) {
+    if (cartItems.length === 0) return;
+    setSubmitting(true);
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      for (const item of cartItems) {
+        const itemTotal = Math.max(0, item.product.salePrice * item.quantity - item.discount);
+        await addSale({
+          productId: item.product.id,
+          productName: item.product.name,
+          quantity: item.quantity,
+          pricePerUnit: item.product.salePrice,
+          total: itemTotal,
+          customerName: customer,
+          note: item.note,
+        });
+      }
+      Alert.alert(
+        "Sale Recorded",
+        `${cartItems.length} item${cartItems.length !== 1 ? "s" : ""} · ¥${cartTotal.toFixed(2)}`,
+        [{ text: "Done", onPress: () => { setCart({}); setStep("browse"); } }]
+      );
+    } catch {
+      Alert.alert("Error", "Failed to record sale. Please try again.");
+    }
+    setSubmitting(false);
+  }
+
+  if (step === "review") {
+    return (
+      <ShopReview
+        cart={cart}
+        onBack={() => setStep("browse")}
+        onConfirm={handleConfirm}
+        submitting={submitting}
+      />
+    );
+  }
+
+  const numColumns = SHOP_COLS;
+
+  return (
+    <View style={[shopStyles.container, { backgroundColor: colors.background }]}>
+      {/* Header */}
+      <View style={[shopStyles.header, { paddingTop: topPad + 16, backgroundColor: colors.background, borderBottomColor: colors.border }]}>
+        <View style={shopStyles.brandRow}>
+          <View>
+            <Text style={[shopStyles.brandName, { color: colors.foreground }]}>LUCE STUDIO</Text>
+            <Text style={[shopStyles.brandTagline, { color: colors.mutedForeground }]}>{t.appTagline}</Text>
+          </View>
+          <View style={shopStyles.headerRight}>
+            <TouchableOpacity
+              style={[shopStyles.langBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+              onPress={toggleLang}
+            >
+              <Feather name="globe" size={14} color={colors.primary} />
+              <Text style={[shopStyles.langBtnText, { color: colors.primary }]}>{t.switchLang}</Text>
+            </TouchableOpacity>
+            {cartCount > 0 && (
+              <TouchableOpacity
+                style={[shopStyles.cartBtn, { backgroundColor: colors.primary }]}
+                onPress={() => setStep("review")}
+              >
+                <Feather name="shopping-cart" size={16} color="#fff" />
+                <Text style={[shopStyles.cartBtnText]}>
+                  {cartCount} · ¥{cartTotal.toFixed(0)}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+
+        {/* Search */}
+        <View style={[shopStyles.searchBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Feather name="search" size={16} color={colors.mutedForeground} />
+          <TextInput
+            style={[shopStyles.searchInput, { color: colors.foreground }]}
+            placeholder={t.searchPieces}
+            placeholderTextColor={colors.mutedForeground}
+            value={search}
+            onChangeText={setSearch}
+          />
+          {!!search && (
+            <TouchableOpacity onPress={() => setSearch("")}>
+              <Feather name="x" size={16} color={colors.mutedForeground} />
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Category filter chips */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={shopStyles.chips}>
+          {presentCategories.map((cat) => {
+            const isActive = activeCategory === cat;
+            const label = cat === "All" ? (lang === "zh" ? "全部" : "All") : (lang === "zh" ? CATEGORY_ZH[cat as Category] : cat);
+            return (
+              <TouchableOpacity
+                key={cat}
+                style={[
+                  shopStyles.chip,
+                  {
+                    backgroundColor: isActive ? colors.primary : colors.card,
+                    borderColor: isActive ? colors.primary : colors.border,
+                  },
+                ]}
+                onPress={() => setActiveCategory(cat as Category | "All")}
+              >
+                <Text style={[shopStyles.chipText, { color: isActive ? "#fff" : colors.foreground }]}>{label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      {/* Product grid */}
+      <FlatList
+        data={filtered}
+        keyExtractor={(p) => p.id}
+        numColumns={numColumns}
+        columnWrapperStyle={shopStyles.row}
+        contentContainerStyle={[shopStyles.grid, { paddingBottom: bottomPad + (cartCount > 0 ? 100 : 40) }]}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <View style={[shopStyles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Feather name="package" size={32} color={colors.mutedForeground} />
+            <Text style={[shopStyles.emptyText, { color: colors.mutedForeground }]}>No products available</Text>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <ShopProductTile
+            product={item}
+            inCart={!!cart[item.id]}
+            onPress={() => setSelectedProduct(item)}
+          />
+        )}
+      />
+
+      {/* Cart checkout bar */}
+      {cartCount > 0 && (
+        <View style={[shopStyles.checkoutBar, { paddingBottom: bottomPad + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
+          <View>
+            <Text style={[shopStyles.checkoutCount, { color: colors.foreground }]}>{cartCount} item{cartCount !== 1 ? "s" : ""}</Text>
+            <Text style={[shopStyles.checkoutTotal, { color: colors.primary }]}>¥{cartTotal.toFixed(2)}</Text>
+          </View>
+          <TouchableOpacity
+            style={[shopStyles.checkoutBtn, { backgroundColor: colors.primary }]}
+            onPress={() => setStep("review")}
+          >
+            <Text style={shopStyles.checkoutBtnText}>Review & Pay →</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Add-to-cart modal */}
+      <AddToCartModal
+        product={selectedProduct}
+        onClose={() => setSelectedProduct(null)}
+        onAdd={handleAddToCart}
+      />
+    </View>
+  );
+}
+
+// ─── LUCE stock screen (unchanged) ────────────────────────────────────────────
+
+function LuceStockScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -134,7 +562,6 @@ export default function StockScreen() {
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
   const isSearching = search.trim().length > 0;
-  const showStatus = role === "LUCE";
 
   const searchResults = useMemo(
     () =>
@@ -142,8 +569,7 @@ export default function StockScreen() {
         ? products.filter(
             (p) =>
               p.name.toLowerCase().includes(search.toLowerCase()) ||
-              p.category.toLowerCase().includes(search.toLowerCase()) ||
-              (p.description && p.description.toLowerCase().includes(search.toLowerCase()))
+              p.category.toLowerCase().includes(search.toLowerCase())
           )
         : [],
     [products, search, isSearching]
@@ -156,9 +582,7 @@ export default function StockScreen() {
 
   const productsByCategory = useMemo(() => {
     const map: Record<Category, Product[]> = {} as any;
-    for (const cat of CATEGORIES) {
-      map[cat] = products.filter((p) => p.category === cat);
-    }
+    for (const cat of CATEGORIES) map[cat] = products.filter((p) => p.category === cat);
     return map;
   }, [products]);
 
@@ -171,66 +595,34 @@ export default function StockScreen() {
     : t.inventory;
 
   const showBackBtn = !isSearching && selectedCategory !== null;
-  const showBrand = role === "SHOP" && !selectedCategory && !isSearching;
 
   const rows: Category[][] = [];
-  for (let i = 0; i < CATEGORIES.length; i += COLS) {
-    rows.push(CATEGORIES.slice(i, i + COLS));
-  }
+  for (let i = 0; i < CATEGORIES.length; i += LUCE_COLS) rows.push(CATEGORIES.slice(i, i + LUCE_COLS));
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View
-        style={[
-          styles.header,
-          {
-            paddingTop: topPad + 16,
-            backgroundColor: colors.background,
-            borderBottomColor: colors.border,
-          },
-        ]}
-      >
-        {showBrand && (
-          <View style={styles.brandRow}>
-            <View>
-              <Text style={[styles.brandName, { color: colors.foreground }]}>LUCE STUDIO</Text>
-              <Text style={[styles.brandTagline, { color: colors.mutedForeground }]}>{t.appTagline}</Text>
-            </View>
-            <TouchableOpacity
-              style={[styles.langBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
-              onPress={toggleLang}
-            >
-              <Feather name="globe" size={14} color={colors.primary} />
-              <Text style={[styles.langBtnText, { color: colors.primary }]}>{t.switchLang}</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        <View style={styles.titleRow}>
-          {showBackBtn ? (
-            <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
+    <View style={[luceStyles.container, { backgroundColor: colors.background }]}>
+      <View style={[luceStyles.header, { paddingTop: topPad + 16, backgroundColor: colors.background, borderBottomColor: colors.border }]}>
+        <View style={luceStyles.titleRow}>
+          {showBackBtn && (
+            <TouchableOpacity style={luceStyles.backBtn} onPress={handleBack}>
               <Feather name="arrow-left" size={22} color={colors.foreground} />
             </TouchableOpacity>
-          ) : null}
-          <Text style={[styles.title, { color: colors.foreground }]}>{headerTitle}</Text>
+          )}
+          <Text style={[luceStyles.title, { color: colors.foreground }]}>{headerTitle}</Text>
           {showBackBtn && (
-            <Text style={[styles.categoryCount, { color: colors.mutedForeground }]}>
+            <Text style={[luceStyles.count, { color: colors.mutedForeground }]}>
               {categoryProducts.length} {lang === "zh" ? "件" : "items"}
             </Text>
           )}
         </View>
-
-        <View style={[styles.searchBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View style={[luceStyles.searchBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Feather name="search" size={16} color={colors.mutedForeground} />
           <TextInput
             placeholder={t.searchPieces}
             placeholderTextColor={colors.mutedForeground}
             value={search}
-            onChangeText={(v) => {
-              setSearch(v);
-              if (v.trim()) setSelectedCategory(null);
-            }}
-            style={[styles.searchInput, { color: colors.foreground }]}
+            onChangeText={(v) => { setSearch(v); if (v.trim()) setSelectedCategory(null); }}
+            style={[luceStyles.searchInput, { color: colors.foreground }]}
           />
           {!!search && (
             <TouchableOpacity onPress={() => setSearch("")}>
@@ -248,15 +640,14 @@ export default function StockScreen() {
             <ProductCard
               product={item}
               onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
-              onSell={() => router.push({ pathname: "/record-sale", params: { productId: item.id } })}
             />
           )}
-          contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 100 }]}
+          contentContainerStyle={[luceStyles.list, { paddingBottom: bottomPad + 100 }]}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-            <View style={[styles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[luceStyles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Feather name="search" size={32} color={colors.mutedForeground} />
-              <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{t.noProductsFound}</Text>
+              <Text style={[luceStyles.emptyTitle, { color: colors.foreground }]}>{t.noProductsFound}</Text>
             </View>
           }
         />
@@ -268,35 +659,51 @@ export default function StockScreen() {
             <ProductCard
               product={item}
               onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
-              onSell={() => router.push({ pathname: "/record-sale", params: { productId: item.id } })}
             />
           )}
-          contentContainerStyle={[styles.list, { paddingBottom: bottomPad + 100 }]}
+          contentContainerStyle={[luceStyles.list, { paddingBottom: bottomPad + 100 }]}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-            <View style={[styles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[luceStyles.empty, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Feather name="package" size={32} color={colors.mutedForeground} />
-              <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{t.noProductsFound}</Text>
-              <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>{t.addFirstPiece}</Text>
+              <Text style={[luceStyles.emptyTitle, { color: colors.foreground }]}>{t.noProductsFound}</Text>
             </View>
           }
         />
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.grid, { paddingBottom: bottomPad + 100 }]}
+          contentContainerStyle={[luceStyles.grid, { paddingBottom: bottomPad + 100 }]}
           showsVerticalScrollIndicator={false}
         >
           {rows.map((row, ri) => (
-            <View key={ri} style={styles.row}>
-              {row.map((cat) => (
-                <CategoryBox
-                  key={cat}
-                  category={cat}
-                  products={productsByCategory[cat]}
-                  onPress={() => setSelectedCategory(cat)}
-                  showStatus={showStatus}
-                />
-              ))}
+            <View key={ri} style={luceStyles.row}>
+              {row.map((cat) => {
+                const catProducts = productsByCategory[cat];
+                const totalStock = catProducts.reduce((s, p) => s + p.quantity, 0);
+                const hasLow = catProducts.some((p) => p.quantity > 0 && p.quantity <= p.lowStockThreshold);
+                const hasOut = catProducts.some((p) => p.quantity === 0);
+                const statusColor = hasOut ? colors.destructive : hasLow ? "#C47A2B" : "#4A7C59";
+                const displayName = lang === "zh" ? CATEGORY_ZH[cat] : cat;
+                return (
+                  <TouchableOpacity
+                    key={cat}
+                    style={[luceStyles.box, { width: LUCE_BOX, height: LUCE_BOX, backgroundColor: colors.card, borderColor: colors.border }]}
+                    onPress={() => setSelectedCategory(cat)}
+                    activeOpacity={0.72}
+                  >
+                    {catProducts.length > 0 && (
+                      <View style={[luceStyles.statusDot, { backgroundColor: statusColor }]} />
+                    )}
+                    <View style={[luceStyles.iconWrap, { backgroundColor: colors.muted }]}>
+                      <Feather name={CATEGORY_ICONS[cat]} size={18} color={colors.primary} />
+                    </View>
+                    <Text style={[luceStyles.boxName, { color: colors.foreground }]} numberOfLines={1} adjustsFontSizeToFit>
+                      {displayName}
+                    </Text>
+                    <Text style={[luceStyles.boxCount, { color: colors.mutedForeground }]}>{totalStock}</Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           ))}
         </ScrollView>
@@ -305,22 +712,31 @@ export default function StockScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+// ─── Root screen (role split) ──────────────────────────────────────────────────
+
+export default function StockScreen() {
+  const { role } = useRole();
+  if (role === "SHOP") return <ShopStockScreen />;
+  return <LuceStockScreen />;
+}
+
+// ─── SHOP styles ───────────────────────────────────────────────────────────────
+
+const shopStyles = StyleSheet.create({
   container: { flex: 1 },
   header: {
     paddingHorizontal: H_PAD,
-    paddingBottom: 14,
+    paddingBottom: 12,
     borderBottomWidth: 1,
-    gap: 12,
+    gap: 10,
   },
   brandRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 10,
+    justifyContent: "space-between",
   },
   brandName: {
-    fontSize: 22,
+    fontSize: 20,
     fontFamily: "Inter_700Bold",
     letterSpacing: 2,
   },
@@ -328,6 +744,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: "Inter_400Regular",
     marginTop: 1,
+  },
+  headerRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   langBtn: {
     flexDirection: "row",
@@ -338,37 +759,25 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
   },
-  langBtnText: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-  },
-  titleRow: {
+  langBtnText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  cartBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
   },
-  backBtn: {
-    width: 36,
-    height: 36,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 2,
-  },
-  title: {
-    fontSize: 26,
-    fontFamily: "Inter_700Bold",
-    letterSpacing: -0.5,
-    flex: 1,
-  },
-  categoryCount: {
+  cartBtnText: {
+    color: "#fff",
     fontSize: 13,
-    fontFamily: "Inter_400Regular",
+    fontFamily: "Inter_600SemiBold",
   },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
-    height: 44,
+    height: 42,
     borderRadius: 12,
     borderWidth: 1,
     gap: 10,
@@ -378,62 +787,327 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "Inter_400Regular",
   },
-  grid: {
-    padding: H_PAD,
-    gap: GAP,
-  },
-  row: {
+  chips: {
+    gap: 8,
+    paddingRight: 4,
     flexDirection: "row",
-    gap: GAP,
   },
-  box: {
-    borderRadius: 14,
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
     borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    padding: 6,
+  },
+  chipText: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  row: {
+    gap: SHOP_GAP,
+    paddingHorizontal: H_PAD,
+    marginBottom: SHOP_GAP,
+  },
+  grid: {
+    paddingTop: SHOP_GAP,
+  },
+  tile: {
+    borderRadius: 14,
+    overflow: "hidden",
+    borderWidth: 2,
     position: "relative",
   },
-  statusDot: {
+  tileOverlay: {
     position: "absolute",
-    top: 7,
-    right: 7,
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: "55%",
+    background: "transparent",
+    backgroundColor: "rgba(0,0,0,0.45)",
   },
-  boxIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+  tileBottom: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 10,
+    gap: 2,
+  },
+  tileName: {
+    color: "#fff",
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
+    textShadowColor: "rgba(0,0,0,0.6)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  tilePrice: {
+    color: "rgba(255,255,255,0.85)",
+    fontSize: 12,
+    fontFamily: "Inter_500Medium",
+  },
+  cartBadge: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 2,
   },
-  boxName: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-    textAlign: "center",
-    letterSpacing: -0.2,
-  },
-  boxCount: {
-    fontSize: 10,
-    fontFamily: "Inter_400Regular",
-    textAlign: "center",
-  },
-  list: { padding: 16 },
   empty: {
+    margin: 20,
     padding: 40,
     borderRadius: 16,
     borderWidth: 1,
     alignItems: "center",
     gap: 10,
   },
-  emptyTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
-  emptyText: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    textAlign: "center",
+  emptyText: { fontSize: 14, fontFamily: "Inter_400Regular" },
+  checkoutBar: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    borderTopWidth: 1,
   },
+  checkoutCount: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  checkoutTotal: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  checkoutBtn: {
+    paddingHorizontal: 22,
+    paddingVertical: 14,
+    borderRadius: 14,
+  },
+  checkoutBtnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  // Modal
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  modalSheetWrap: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+  },
+  modalSheet: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    paddingBottom: 36,
+    gap: 14,
+  },
+  modalHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    alignSelf: "center",
+    marginBottom: 4,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 14,
+  },
+  modalThumb: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  modalName: {
+    fontSize: 16,
+    fontFamily: "Inter_700Bold",
+    lineHeight: 22,
+  },
+  modalCategory: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    marginTop: 2,
+  },
+  modalBasePrice: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+    marginTop: 4,
+  },
+  modalDivider: { height: 1 },
+  modalRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  modalLabel: { fontSize: 15, fontFamily: "Inter_500Medium" },
+  stepper: { flexDirection: "row", alignItems: "center", gap: 12 },
+  stepBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+  },
+  stepQty: { fontSize: 18, fontFamily: "Inter_700Bold", minWidth: 28, textAlign: "center" },
+  discountInput: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 40,
+    gap: 4,
+    minWidth: 100,
+  },
+  discountField: {
+    flex: 1,
+    fontSize: 15,
+    fontFamily: "Inter_500Medium",
+    minWidth: 60,
+  },
+  noteBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    minHeight: 48,
+  },
+  noteField: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+  },
+  modalFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 4,
+  },
+  modalTotal: { fontSize: 22, fontFamily: "Inter_700Bold" },
+  addBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 22,
+    paddingVertical: 14,
+    borderRadius: 14,
+  },
+  addBtnText: { color: "#fff", fontSize: 16, fontFamily: "Inter_600SemiBold" },
+});
+
+// ─── LUCE styles ───────────────────────────────────────────────────────────────
+
+const luceStyles = StyleSheet.create({
+  container: { flex: 1 },
+  header: {
+    paddingHorizontal: H_PAD,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    gap: 12,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  backBtn: {
+    width: 36, height: 36,
+    alignItems: "center", justifyContent: "center",
+    marginRight: 2,
+  },
+  title: {
+    fontSize: 26, fontFamily: "Inter_700Bold", letterSpacing: -0.5, flex: 1,
+  },
+  count: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 10,
+  },
+  searchInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
+  grid: { padding: H_PAD, gap: LUCE_GAP },
+  row: { flexDirection: "row", gap: LUCE_GAP },
+  box: {
+    borderRadius: 14, borderWidth: 1,
+    alignItems: "center", justifyContent: "center",
+    gap: 4, padding: 6, position: "relative",
+  },
+  statusDot: {
+    position: "absolute", top: 7, right: 7,
+    width: 7, height: 7, borderRadius: 4,
+  },
+  iconWrap: {
+    width: 34, height: 34, borderRadius: 10,
+    alignItems: "center", justifyContent: "center", marginBottom: 2,
+  },
+  boxName: { fontSize: 11, fontFamily: "Inter_600SemiBold", textAlign: "center", letterSpacing: -0.2 },
+  boxCount: { fontSize: 10, fontFamily: "Inter_400Regular", textAlign: "center" },
+  list: { padding: 16 },
+  empty: {
+    padding: 40, borderRadius: 16, borderWidth: 1, alignItems: "center", gap: 10,
+  },
+  emptyTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+});
+
+// ─── Review styles ─────────────────────────────────────────────────────────────
+
+const reviewStyles = StyleSheet.create({
+  container: { flex: 1 },
+  nav: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+  },
+  navTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
+  content: { padding: 20, gap: 10 },
+  sectionLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 1, marginBottom: 2 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 12,
+    gap: 12,
+  },
+  rowThumb: { width: 44, height: 44, borderRadius: 8 },
+  rowName: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  rowMeta: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
+  rowNote: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 1, fontStyle: "italic" },
+  rowTotal: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  inputBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  textInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
+  totalBox: { borderRadius: 14, padding: 16, gap: 4, marginTop: 8 },
+  totalValue: { fontSize: 30, fontFamily: "Inter_700Bold", letterSpacing: -0.5 },
+  confirmBar: {
+    position: "absolute",
+    bottom: 0, left: 0, right: 0,
+    paddingHorizontal: 20, paddingTop: 14, borderTopWidth: 1,
+  },
+  confirmBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    height: 54,
+    borderRadius: 16,
+  },
+  confirmBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
 });
