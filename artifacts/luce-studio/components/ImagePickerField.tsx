@@ -20,18 +20,26 @@ interface ImagePickerFieldProps {
   label?: string;
 }
 
-async function saveImagePermanently(sourceUri: string): Promise<string> {
-  if (Platform.OS === "web") return sourceUri;
-  try {
-    const dir = FileSystem.documentDirectory + "product_images/";
-    const dirInfo = await FileSystem.getInfoAsync(dir);
-    if (!dirInfo.exists) {
-      await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+async function toBase64(sourceUri: string): Promise<string> {
+  if (Platform.OS === "web") {
+    try {
+      const response = await fetch(sourceUri);
+      const blob = await response.blob();
+      return await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    } catch {
+      return sourceUri;
     }
-    const filename = `img_${Date.now()}.jpg`;
-    const dest = dir + filename;
-    await FileSystem.copyAsync({ from: sourceUri, to: dest });
-    return dest;
+  }
+  try {
+    const b64 = await FileSystem.readAsStringAsync(sourceUri, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+    return `data:image/jpeg;base64,${b64}`;
   } catch {
     return sourceUri;
   }
@@ -58,11 +66,11 @@ export default function ImagePickerField({
       mediaTypes: ["images"],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.75,
+      quality: 0.6,
     });
     if (!result.canceled && result.assets[0]) {
-      const saved = await saveImagePermanently(result.assets[0].uri);
-      onChange(saved);
+      const b64 = await toBase64(result.assets[0].uri);
+      onChange(b64);
     }
   };
 
@@ -78,11 +86,11 @@ export default function ImagePickerField({
     const result = await ExpoImagePicker.launchCameraAsync({
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.75,
+      quality: 0.6,
     });
     if (!result.canceled && result.assets[0]) {
-      const saved = await saveImagePermanently(result.assets[0].uri);
-      onChange(saved);
+      const b64 = await toBase64(result.assets[0].uri);
+      onChange(b64);
     }
   };
 

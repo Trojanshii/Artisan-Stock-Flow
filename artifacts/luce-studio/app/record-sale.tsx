@@ -18,15 +18,31 @@ import { Category, Product, useStock } from "@/context/StockContext";
 import { useColors } from "@/hooks/useColors";
 import { useLang } from "@/context/LanguageContext";
 
-const ALL_CATEGORIES: Category[] = ["Bowl", "Vase", "Plate", "Mug", "Sculpture", "Tile", "Other"];
+const ALL_CATEGORIES: Category[] = [
+  "Keychains",
+  "Bags",
+  "Mugs",
+  "Cups",
+  "Vases",
+  "Stickers",
+  "Plates",
+  "Carpets",
+  "Accessories",
+  "Paintings",
+  "Other",
+];
 
 const CATEGORY_COLORS: Record<Category, string> = {
-  Bowl: "#C47A2B",
-  Vase: "#4A7C59",
-  Plate: "#2874A6",
-  Mug: "#7D3C98",
-  Sculpture: "#B03A2E",
-  Tile: "#1A7C7C",
+  Keychains: "#C47A2B",
+  Bags: "#4A7C59",
+  Mugs: "#7D3C98",
+  Cups: "#2874A6",
+  Vases: "#B03A2E",
+  Stickers: "#1A7C7C",
+  Plates: "#2874A6",
+  Carpets: "#6B5E52",
+  Accessories: "#C47A2B",
+  Paintings: "#4A7C59",
   Other: "#6B5E52",
 };
 

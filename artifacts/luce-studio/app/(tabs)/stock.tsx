@@ -3,6 +3,7 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
+  Dimensions,
   FlatList,
   Platform,
   ScrollView,
@@ -19,101 +20,102 @@ import { useColors } from "@/hooks/useColors";
 import { useLang } from "@/context/LanguageContext";
 import { useRole } from "@/context/RoleContext";
 
-const CATEGORIES: Category[] = ["Bowl", "Vase", "Plate", "Mug", "Sculpture", "Tile", "Other"];
+const CATEGORIES: Category[] = [
+  "Keychains",
+  "Bags",
+  "Mugs",
+  "Cups",
+  "Vases",
+  "Stickers",
+  "Plates",
+  "Carpets",
+  "Accessories",
+  "Paintings",
+  "Other",
+];
 
 const CATEGORY_ICONS: Record<Category, keyof typeof Feather.glyphMap> = {
-  Bowl: "circle",
-  Vase: "box",
-  Plate: "disc",
-  Mug: "coffee",
-  Sculpture: "star",
-  Tile: "grid",
+  Keychains: "key",
+  Bags: "shopping-bag",
+  Mugs: "coffee",
+  Cups: "droplet",
+  Vases: "box",
+  Stickers: "tag",
+  Plates: "disc",
+  Carpets: "grid",
+  Accessories: "watch",
+  Paintings: "image",
   Other: "package",
 };
 
 const CATEGORY_ZH: Record<Category, string> = {
-  Bowl: "碗",
-  Vase: "花瓶",
-  Plate: "盘子",
-  Mug: "马克杯",
-  Sculpture: "雕塑",
-  Tile: "瓷砖",
+  Keychains: "钥匙扣",
+  Bags: "包",
+  Mugs: "马克杯",
+  Cups: "杯子",
+  Vases: "花瓶",
+  Stickers: "贴纸",
+  Plates: "盘子",
+  Carpets: "地毯",
+  Accessories: "配饰",
+  Paintings: "画",
   Other: "其他",
 };
 
-interface CategoryCardProps {
+const COLS = 4;
+const SCREEN_W = Dimensions.get("window").width;
+const H_PAD = 16;
+const GAP = 8;
+const BOX_SIZE = Math.floor((SCREEN_W - H_PAD * 2 - GAP * (COLS - 1)) / COLS);
+
+interface CategoryBoxProps {
   category: Category;
   products: Product[];
   onPress: () => void;
+  showStatus: boolean;
 }
 
-function CategoryCard({ category, products, onPress }: CategoryCardProps) {
+function CategoryBox({ category, products, onPress, showStatus }: CategoryBoxProps) {
   const colors = useColors();
   const { lang } = useLang();
   const total = products.length;
   const totalStock = products.reduce((s, p) => s + p.quantity, 0);
   const hasLow = products.some((p) => p.quantity > 0 && p.quantity <= p.lowStockThreshold);
   const hasOut = products.some((p) => p.quantity === 0);
-  const previewImages = products.filter((p) => p.imageUri).slice(0, 3);
   const displayName = lang === "zh" ? CATEGORY_ZH[category] : category;
 
   const statusColor = hasOut ? colors.destructive : hasLow ? "#C47A2B" : "#4A7C59";
-  const statusBg = hasOut ? "#FCE8E6" : hasLow ? "#FFF3CD" : "#E8F5E9";
-  const statusLabel = hasOut
-    ? lang === "zh" ? "缺货" : "Out"
-    : hasLow
-    ? lang === "zh" ? "不足" : "Low"
-    : lang === "zh" ? "充足" : "OK";
 
   return (
     <TouchableOpacity
-      style={[styles.catCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+      style={[
+        styles.box,
+        {
+          width: BOX_SIZE,
+          height: BOX_SIZE,
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+        },
+      ]}
       onPress={onPress}
       activeOpacity={0.72}
     >
-      <View style={styles.catCardTop}>
-        <View style={[styles.catIconBox, { backgroundColor: colors.muted }]}>
-          <Feather name={CATEGORY_ICONS[category]} size={22} color={colors.primary} />
-        </View>
-        <View style={[styles.statusBadge, { backgroundColor: statusBg }]}>
-          <Text style={[styles.statusText, { color: statusColor }]}>{statusLabel}</Text>
-        </View>
-      </View>
-
-      {previewImages.length > 0 && (
-        <View style={styles.previewRow}>
-          {previewImages.map((p) => (
-            <Image
-              key={p.id}
-              source={{ uri: p.imageUri }}
-              style={[styles.previewImg, { borderColor: colors.border }]}
-              contentFit="cover"
-              transition={150}
-            />
-          ))}
-        </View>
+      {showStatus && total > 0 && (
+        <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
       )}
-
-      <Text style={[styles.catName, { color: colors.foreground }]}>{displayName}</Text>
-      <Text style={[styles.catMeta, { color: colors.mutedForeground }]}>
-        {total} {lang === "zh" ? "种" : total === 1 ? "item" : "items"} · {totalStock} {lang === "zh" ? "件库存" : "in stock"}
+      <View style={[styles.boxIconWrap, { backgroundColor: colors.muted }]}>
+        <Feather name={CATEGORY_ICONS[category]} size={18} color={colors.primary} />
+      </View>
+      <Text
+        style={[styles.boxName, { color: colors.foreground }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {displayName}
       </Text>
-
-      <View style={[styles.catBar, { backgroundColor: colors.muted }]}>
-        <View
-          style={[
-            styles.catBarFill,
-            {
-              backgroundColor: hasOut ? colors.destructive : hasLow ? "#C47A2B" : colors.primary,
-              width: total > 0 ? `${Math.min(100, (totalStock / (total * 10)) * 100)}%` : "0%",
-            },
-          ]}
-        />
-      </View>
-
-      <View style={styles.catCardArrow}>
-        <Feather name="chevron-right" size={16} color={colors.mutedForeground} />
-      </View>
+      <Text style={[styles.boxCount, { color: colors.mutedForeground }]}>
+        {totalStock}
+      </Text>
     </TouchableOpacity>
   );
 }
@@ -132,6 +134,7 @@ export default function StockScreen() {
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
   const isSearching = search.trim().length > 0;
+  const showStatus = role === "LUCE";
 
   const searchResults = useMemo(
     () =>
@@ -168,6 +171,12 @@ export default function StockScreen() {
     : t.inventory;
 
   const showBackBtn = !isSearching && selectedCategory !== null;
+  const showBrand = role === "SHOP" && !selectedCategory && !isSearching;
+
+  const rows: Category[][] = [];
+  for (let i = 0; i < CATEGORIES.length; i += COLS) {
+    rows.push(CATEGORIES.slice(i, i + COLS));
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -181,7 +190,7 @@ export default function StockScreen() {
           },
         ]}
       >
-        {role === "SHOP" && !selectedCategory && !isSearching && (
+        {showBrand && (
           <View style={styles.brandRow}>
             <View>
               <Text style={[styles.brandName, { color: colors.foreground }]}>LUCE STUDIO</Text>
@@ -274,16 +283,21 @@ export default function StockScreen() {
         />
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.catGrid, { paddingBottom: bottomPad + 100 }]}
+          contentContainerStyle={[styles.grid, { paddingBottom: bottomPad + 100 }]}
           showsVerticalScrollIndicator={false}
         >
-          {CATEGORIES.filter((cat) => productsByCategory[cat].length > 0 || true).map((cat) => (
-            <CategoryCard
-              key={cat}
-              category={cat}
-              products={productsByCategory[cat]}
-              onPress={() => setSelectedCategory(cat)}
-            />
+          {rows.map((row, ri) => (
+            <View key={ri} style={styles.row}>
+              {row.map((cat) => (
+                <CategoryBox
+                  key={cat}
+                  category={cat}
+                  products={productsByCategory[cat]}
+                  onPress={() => setSelectedCategory(cat)}
+                  showStatus={showStatus}
+                />
+              ))}
+            </View>
           ))}
         </ScrollView>
       )}
@@ -294,7 +308,7 @@ export default function StockScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
-    paddingHorizontal: 20,
+    paddingHorizontal: H_PAD,
     paddingBottom: 14,
     borderBottomWidth: 1,
     gap: 12,
@@ -364,73 +378,49 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "Inter_400Regular",
   },
-  catGrid: {
-    padding: 16,
-    gap: 12,
+  grid: {
+    padding: H_PAD,
+    gap: GAP,
   },
-  catCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 18,
-    gap: 10,
-    position: "relative",
-  },
-  catCardTop: {
+  row: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    gap: GAP,
   },
-  catIconBox: {
-    width: 46,
-    height: 46,
+  box: {
     borderRadius: 14,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+    gap: 4,
+    padding: 6,
+    position: "relative",
   },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
+  statusDot: {
+    position: "absolute",
+    top: 7,
+    right: 7,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
   },
-  statusText: {
+  boxIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 2,
+  },
+  boxName: {
     fontSize: 11,
     fontFamily: "Inter_600SemiBold",
+    textAlign: "center",
+    letterSpacing: -0.2,
   },
-  previewRow: {
-    flexDirection: "row",
-    gap: 6,
-    marginTop: 2,
-  },
-  previewImg: {
-    width: 52,
-    height: 52,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  catName: {
-    fontSize: 20,
-    fontFamily: "Inter_700Bold",
-    letterSpacing: -0.3,
-  },
-  catMeta: {
-    fontSize: 13,
+  boxCount: {
+    fontSize: 10,
     fontFamily: "Inter_400Regular",
-    marginTop: -4,
-  },
-  catBar: {
-    height: 4,
-    borderRadius: 2,
-    overflow: "hidden",
-    marginTop: 2,
-  },
-  catBarFill: {
-    height: "100%",
-    borderRadius: 2,
-  },
-  catCardArrow: {
-    position: "absolute",
-    right: 18,
-    bottom: 18,
+    textAlign: "center",
   },
   list: { padding: 16 },
   empty: {

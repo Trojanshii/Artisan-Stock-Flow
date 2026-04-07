@@ -12,12 +12,16 @@ import {
 } from "@/utils/notifications";
 
 export type Category =
-  | "Bowl"
-  | "Vase"
-  | "Plate"
-  | "Mug"
-  | "Sculpture"
-  | "Tile"
+  | "Keychains"
+  | "Bags"
+  | "Mugs"
+  | "Cups"
+  | "Vases"
+  | "Stickers"
+  | "Plates"
+  | "Carpets"
+  | "Accessories"
+  | "Paintings"
   | "Other";
 
 export interface Product {
@@ -98,17 +102,17 @@ function checkAndNotify(product: Product, newQuantity: number) {
 
 const SEED_PRODUCTS: Omit<Product, "id" | "createdAt" | "updatedAt">[] = [
   {
-    name: "Terra Cotta Bowl",
-    category: "Bowl",
-    description: "Hand-thrown bowl with warm terracotta glaze",
-    costPrice: 25,
-    salePrice: 85,
+    name: "Ceramic Mug",
+    category: "Mugs",
+    description: "Hand-thrown mug with warm glaze",
+    costPrice: 15,
+    salePrice: 42,
     quantity: 8,
     lowStockThreshold: 3,
   },
   {
-    name: "Golden Raku Vase",
-    category: "Vase",
+    name: "Ceramic Vase",
+    category: "Vases",
     description: "Raku-fired vase with golden metallic finish",
     costPrice: 40,
     salePrice: 145,
@@ -116,31 +120,13 @@ const SEED_PRODUCTS: Omit<Product, "id" | "createdAt" | "updatedAt">[] = [
     lowStockThreshold: 2,
   },
   {
-    name: "Caramel Espresso Mug",
-    category: "Mug",
-    description: "Wheel-thrown espresso mug with caramel dip glaze",
-    costPrice: 15,
-    salePrice: 42,
-    quantity: 2,
-    lowStockThreshold: 3,
-  },
-  {
-    name: "Black Stoneware Plate",
-    category: "Plate",
+    name: "Ceramic Plate",
+    category: "Plates",
     description: "Dinner plate in deep black matte finish",
     costPrice: 30,
     salePrice: 95,
     quantity: 12,
     lowStockThreshold: 4,
-  },
-  {
-    name: "Lunar Abstract Sculpture",
-    category: "Sculpture",
-    description: "Abstract sculptural piece, limited edition",
-    costPrice: 80,
-    salePrice: 320,
-    quantity: 1,
-    lowStockThreshold: 1,
   },
 ];
 

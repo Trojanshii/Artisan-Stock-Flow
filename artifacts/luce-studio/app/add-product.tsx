@@ -18,7 +18,19 @@ import { Category, useStock } from "@/context/StockContext";
 import { useColors } from "@/hooks/useColors";
 import { useLang } from "@/context/LanguageContext";
 
-const CATEGORIES: Category[] = ["Bowl", "Vase", "Plate", "Mug", "Sculpture", "Tile", "Other"];
+const CATEGORIES: Category[] = [
+  "Keychains",
+  "Bags",
+  "Mugs",
+  "Cups",
+  "Vases",
+  "Stickers",
+  "Plates",
+  "Carpets",
+  "Accessories",
+  "Paintings",
+  "Other",
+];
 
 export default function AddProductScreen() {
   const colors = useColors();
@@ -28,7 +40,7 @@ export default function AddProductScreen() {
   const { addProduct } = useStock();
 
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<Category>("Bowl");
+  const [category, setCategory] = useState<Category>("Keychains");
   const [description, setDescription] = useState("");
   const [costPrice, setCostPrice] = useState("");
   const [salePrice, setSalePrice] = useState("");
