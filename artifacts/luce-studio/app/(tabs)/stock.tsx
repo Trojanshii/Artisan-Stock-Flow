@@ -556,24 +556,28 @@ function LuceStockScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { products } = useStock();
   const [search, setSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState<Category | "All">("All");
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
-  const displayProducts = useMemo(
-    () =>
-      search.trim()
-        ? products.filter(
-            (p) =>
-              p.name.toLowerCase().includes(search.toLowerCase()) ||
-              p.category.toLowerCase().includes(search.toLowerCase())
-          )
-        : products,
-    [products, search]
+  const presentCategories = useMemo(
+    () => ["All" as const, ...CATEGORIES.filter((c) => products.some((p) => p.category === c))],
+    [products]
   );
+
+  const displayProducts = useMemo(() => {
+    let list = products;
+    if (activeCategory !== "All") list = list.filter((p) => p.category === activeCategory);
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter((p) => p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+    }
+    return list;
+  }, [products, activeCategory, search]);
 
   return (
     <View style={[luceStyles.container, { backgroundColor: colors.background }]}>
@@ -596,6 +600,21 @@ function LuceStockScreen() {
             </TouchableOpacity>
           )}
         </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={shopStyles.chips}>
+          {presentCategories.map((cat) => {
+            const isActive = activeCategory === cat;
+            const label = cat === "All" ? (lang === "zh" ? "全部" : "All") : (lang === "zh" ? CATEGORY_ZH[cat as Category] : cat);
+            return (
+              <TouchableOpacity
+                key={cat}
+                style={[shopStyles.chip, { backgroundColor: isActive ? colors.primary : colors.card, borderColor: isActive ? colors.primary : colors.border }]}
+                onPress={() => setActiveCategory(cat as Category | "All")}
+              >
+                <Text style={[shopStyles.chipText, { color: isActive ? "#fff" : colors.foreground }]}>{label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
       </View>
 
       <FlatList
