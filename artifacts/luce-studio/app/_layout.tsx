@@ -5,7 +5,6 @@ import {
   Inter_700Bold,
   useFonts,
 } from "@expo-google-fonts/inter";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
@@ -20,8 +19,6 @@ import { RoleProvider } from "@/context/RoleContext";
 import { requestNotificationPermissions } from "@/utils/notifications";
 
 SplashScreen.preventAutoHideAsync();
-
-const queryClient = new QueryClient();
 
 function RootLayoutNav() {
   return (
@@ -55,19 +52,17 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
-        <QueryClientProvider client={queryClient}>
-          <GestureHandlerRootView style={{ flex: 1 }}>
-            <KeyboardProvider>
-              <RoleProvider>
-                <LanguageProvider>
-                  <StockProvider>
-                    <RootLayoutNav />
-                  </StockProvider>
-                </LanguageProvider>
-              </RoleProvider>
-            </KeyboardProvider>
-          </GestureHandlerRootView>
-        </QueryClientProvider>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <KeyboardProvider>
+            <RoleProvider>
+              <LanguageProvider>
+                <StockProvider>
+                  <RootLayoutNav />
+                </StockProvider>
+              </LanguageProvider>
+            </RoleProvider>
+          </KeyboardProvider>
+        </GestureHandlerRootView>
       </ErrorBoundary>
     </SafeAreaProvider>
   );
