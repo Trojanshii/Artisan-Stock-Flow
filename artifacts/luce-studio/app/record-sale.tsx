@@ -174,6 +174,8 @@ export default function RecordSaleScreen() {
       setCart({});
       setCustomer("");
       setNote("");
+      setStep("browse");
+      setSubmitting(false);
       router.back();
     } catch {
       setSubmitting(false);
