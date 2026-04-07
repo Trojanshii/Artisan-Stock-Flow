@@ -301,7 +301,7 @@ export default function RecordSaleScreen() {
         <Text style={[styles.navTitle, { color: colors.foreground }]}>Record Sale</Text>
         <TouchableOpacity
           style={[styles.cartBadgeBtn, { opacity: cartCount > 0 ? 1 : 0 }]}
-          onPress={() => cartCount > 0 && setStep("review")}
+          onPress={() => { if (cartCount > 0) { setSubmitting(false); setStep("review"); } }}
         >
           <Feather name="shopping-cart" size={22} color={colors.primary} />
           {cartCount > 0 && (
@@ -436,7 +436,7 @@ export default function RecordSaleScreen() {
           </View>
           <TouchableOpacity
             style={[styles.reviewBtn, { backgroundColor: colors.primary }]}
-            onPress={() => setStep("review")}
+            onPress={() => { setSubmitting(false); setStep("review"); }}
           >
             <Text style={[styles.reviewBtnText, { color: colors.primaryForeground }]}>Review →</Text>
           </TouchableOpacity>

@@ -450,7 +450,7 @@ function ShopStockScreen() {
             {cartCount > 0 && (
               <TouchableOpacity
                 style={[shopStyles.cartBtn, { backgroundColor: colors.primary }]}
-                onPress={() => setStep("review")}
+                onPress={() => { setSubmitting(false); setStep("review"); }}
               >
                 <Feather name="shopping-cart" size={16} color="#fff" />
                 <Text style={[shopStyles.cartBtnText]}>
@@ -534,7 +534,7 @@ function ShopStockScreen() {
           </View>
           <TouchableOpacity
             style={[shopStyles.checkoutBtn, { backgroundColor: colors.primary }]}
-            onPress={() => setStep("review")}
+            onPress={() => { setSubmitting(false); setStep("review"); }}
           >
             <Text style={shopStyles.checkoutBtnText}>Review & Pay →</Text>
           </TouchableOpacity>
