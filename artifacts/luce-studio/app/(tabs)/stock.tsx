@@ -408,15 +408,12 @@ function ShopStockScreen() {
           note: item.note,
         });
       }
-      Alert.alert(
-        "Sale Recorded",
-        `${cartItems.length} item${cartItems.length !== 1 ? "s" : ""} · ¥${cartTotal.toFixed(2)}`,
-        [{ text: "Done", onPress: () => { setCart({}); setStep("browse"); } }]
-      );
+      setCart({});
+      setStep("browse");
     } catch {
+      setSubmitting(false);
       Alert.alert("Error", "Failed to record sale. Please try again.");
     }
-    setSubmitting(false);
   }
 
   if (step === "review") {
