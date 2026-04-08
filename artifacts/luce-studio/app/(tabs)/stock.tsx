@@ -1,9 +1,10 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Dimensions,
@@ -649,7 +650,17 @@ function ShopStockScreen() {
 
 // ─── LUCE: Inventory tile with stock status ────────────────────────────────────
 
-function LuceInventoryTile({ product, onPress }: { product: Product; onPress: () => void }) {
+const MAX_PINS = 3;
+
+function LuceInventoryTile({
+  product, onPress, isPinned, canPin, onTogglePin,
+}: {
+  product: Product;
+  onPress: () => void;
+  isPinned: boolean;
+  canPin: boolean;
+  onTogglePin: () => void;
+}) {
   const isOut = product.quantity === 0;
   const isLow = !isOut && product.quantity <= product.lowStockThreshold;
   const isOk  = !isOut && !isLow && product.quantity <= product.lowStockThreshold * 2;
@@ -657,6 +668,8 @@ function LuceInventoryTile({ product, onPress }: { product: Product; onPress: ()
   const statusLabel = isOut ? "OUT OF STOCK" : isLow ? "LOW" : isOk ? "OK" : "GOOD";
   const statusColor = isOut ? "#9E9E9E" : isLow ? "#C62828" : isOk ? "#E67E22" : "#2A7A4B";
   const statusBg   = isOut ? "#EEEEEE" : isLow ? "#FDECEA" : isOk ? "#FEF3E8" : "#E8F5E9";
+
+  const showPinBtn = isPinned || canPin;
 
   return (
     <View style={{ width: SHOP_TILE }}>
@@ -668,6 +681,20 @@ function LuceInventoryTile({ product, onPress }: { product: Product; onPress: ()
               <Feather name="slash" size={16} color="#fff" />
               <Text style={luceInvStyles.outBadgeText}>OUT OF STOCK</Text>
             </View>
+          </View>
+        )}
+        {showPinBtn && (
+          <TouchableOpacity
+            style={[luceInvStyles.pinBtn, { backgroundColor: isPinned ? "#2A7A4B" : "rgba(0,0,0,0.38)" }]}
+            onPress={(e) => { e.stopPropagation?.(); onTogglePin(); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+            hitSlop={{ top: 6, left: 6, bottom: 6, right: 6 }}
+          >
+            <Feather name="bookmark" size={13} color="#fff" />
+          </TouchableOpacity>
+        )}
+        {isPinned && (
+          <View style={luceInvStyles.pinnedBadge}>
+            <Text style={luceInvStyles.pinnedBadgeText}>PINNED</Text>
           </View>
         )}
       </View>
@@ -712,9 +739,31 @@ const luceInvStyles = StyleSheet.create({
   statusDot: { width: 7, height: 7, borderRadius: 4 },
   statusText: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.4, flex: 1 },
   stockQty: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  pinBtn: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pinnedBadge: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+    backgroundColor: "#2A7A4B",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  pinnedBadgeText: { color: "#fff", fontSize: 9, fontFamily: "Inter_700Bold", letterSpacing: 0.6 },
 });
 
 // ─── LUCE stock screen ─────────────────────────────────────────────────────────
+
+const PINNED_KEY = "luce_pinned_products";
 
 function LuceStockScreen() {
   const colors = useColors();
@@ -724,9 +773,30 @@ function LuceStockScreen() {
   const { products } = useStock();
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<Category | "All">("All");
+  const [pinnedIds, setPinnedIds] = useState<string[]>([]);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  useEffect(() => {
+    AsyncStorage.getItem(PINNED_KEY).then((raw) => {
+      if (raw) setPinnedIds(JSON.parse(raw));
+    });
+  }, []);
+
+  const togglePin = useCallback((id: string) => {
+    setPinnedIds((prev) => {
+      let next: string[];
+      if (prev.includes(id)) {
+        next = prev.filter((x) => x !== id);
+      } else {
+        if (prev.length >= MAX_PINS) return prev;
+        next = [...prev, id];
+      }
+      AsyncStorage.setItem(PINNED_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   const presentCategories = useMemo(
     () => ["All" as const, ...CATEGORIES.filter((c) => products.some((p) => p.category === c))],
@@ -740,8 +810,20 @@ function LuceStockScreen() {
       const q = search.toLowerCase();
       list = list.filter((p) => p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
     }
-    return list;
-  }, [products, activeCategory, search]);
+    const pinOrder = pinnedIds;
+    return [...list].sort((a, b) => {
+      const aPin = pinOrder.indexOf(a.id);
+      const bPin = pinOrder.indexOf(b.id);
+      const aOut = a.quantity === 0;
+      const bOut = b.quantity === 0;
+      if (aPin !== -1 && bPin !== -1) return aPin - bPin;
+      if (aPin !== -1) return -1;
+      if (bPin !== -1) return 1;
+      if (aOut && !bOut) return 1;
+      if (!aOut && bOut) return -1;
+      return 0;
+    });
+  }, [products, activeCategory, search, pinnedIds]);
 
   return (
     <View style={[luceStyles.container, { backgroundColor: colors.background }]}>
@@ -789,6 +871,9 @@ function LuceStockScreen() {
           <LuceInventoryTile
             product={item}
             onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
+            isPinned={pinnedIds.includes(item.id)}
+            canPin={pinnedIds.length < MAX_PINS}
+            onTogglePin={() => togglePin(item.id)}
           />
         )}
         contentContainerStyle={[shopStyles.grid, { paddingBottom: bottomPad + 100 }]}
