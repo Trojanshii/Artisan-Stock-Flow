@@ -243,11 +243,12 @@ function AddToCartModal({ product, onClose, onAdd }: {
 
 // ─── SHOP: Review step ─────────────────────────────────────────────────────────
 
-function ShopReview({ cart, onBack, onConfirm, submitting }: {
+function ShopReview({ cart, onBack, onConfirm, submitting, onRemoveItem }: {
   cart: Record<string, CartItem>;
   onBack: () => void;
   onConfirm: (customer: string) => void;
   submitting: boolean;
+  onRemoveItem: (productId: string) => void;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -268,14 +269,119 @@ function ShopReview({ cart, onBack, onConfirm, submitting }: {
         <View style={{ width: 24 }} />
       </View>
 
-      <ScrollView
-        contentContainerStyle={[reviewStyles.content, { paddingBottom: bottomPad + tabBarH + 120 }]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={[reviewStyles.sectionLabel, { color: colors.mutedForeground }]}>ITEMS</Text>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={reviewStyles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={[reviewStyles.sectionLabel, { color: colors.mutedForeground }]}>ITEMS</Text>
 
-        {cartItems.map((item) => {
+          {cartItems.map((item) => {
+            const itemTotal = Math.max(0, item.product.salePrice * item.quantity - item.discount);
+            return (
+              <View key={item.product.id} style={[reviewStyles.row, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                {item.product.imageUri ? (
+                  <Image source={{ uri: item.product.imageUri }} style={reviewStyles.rowThumb} contentFit="cover" />
+                ) : (
+                  <View style={[reviewStyles.rowThumb, { backgroundColor: colors.muted, alignItems: "center", justifyContent: "center" }]}>
+                    <Feather name="package" size={16} color={colors.mutedForeground} />
+                  </View>
+                )}
+                <View style={{ flex: 1 }}>
+                  <Text style={[reviewStyles.rowName, { color: colors.foreground }]} numberOfLines={1}>{item.product.name}</Text>
+                  <Text style={[reviewStyles.rowMeta, { color: colors.mutedForeground }]}>
+                    {item.quantity}x · ¥{item.product.salePrice.toFixed(2)}
+                    {item.discount > 0 ? ` − ¥${item.discount.toFixed(2)} disc.` : ""}
+                  </Text>
+                  {item.note ? (
+                    <Text style={[reviewStyles.rowNote, { color: colors.mutedForeground }]} numberOfLines={1}>"{item.note}"</Text>
+                  ) : null}
+                </View>
+                <Text style={[reviewStyles.rowTotal, { color: colors.primary }]}>¥{itemTotal.toFixed(2)}</Text>
+                <TouchableOpacity onPress={() => onRemoveItem(item.product.id)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  <Feather name="trash-2" size={16} color={colors.destructive} />
+                </TouchableOpacity>
+              </View>
+            );
+          })}
+
+          <View style={{ height: 12 }} />
+          <Text style={[reviewStyles.sectionLabel, { color: colors.mutedForeground }]}>CUSTOMER (OPTIONAL)</Text>
+          <View style={[reviewStyles.inputBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Feather name="user" size={16} color={colors.mutedForeground} />
+            <TextInput
+              style={[reviewStyles.textInput, { color: colors.foreground }]}
+              placeholder="Customer name"
+              placeholderTextColor={colors.mutedForeground}
+              value={customer}
+              onChangeText={setCustomer}
+              autoCapitalize="words"
+            />
+          </View>
+
+          <View style={[reviewStyles.totalBox, { backgroundColor: colors.primary }]}>
+            <Text style={{ color: "rgba(250,245,237,0.7)", fontSize: 12, fontFamily: "Inter_400Regular" }}>
+              {cartItems.length} item{cartItems.length !== 1 ? "s" : ""}
+            </Text>
+            <Text style={[reviewStyles.totalValue, { color: colors.primaryForeground }]}>
+              ¥{cartTotal.toFixed(2)}
+            </Text>
+          </View>
+        </ScrollView>
+
+        <View style={[reviewStyles.confirmBar, { paddingBottom: tabBarH + bottomPad + 12, borderTopColor: colors.border, backgroundColor: colors.background }]}>
+          <TouchableOpacity
+            style={[reviewStyles.confirmBtn, { backgroundColor: submitting ? colors.muted : colors.primary }]}
+            onPress={() => onConfirm(customer.trim())}
+            disabled={submitting}
+          >
+            <Feather name="check" size={20} color={submitting ? colors.mutedForeground : "#fff"} />
+            <Text style={[reviewStyles.confirmBtnText, { color: submitting ? colors.mutedForeground : "#fff" }]}>
+              {submitting ? "Recording…" : "Confirm Sale"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+// ─── SHOP: Invoice screen ───────────────────────────────────────────────────────
+
+type InvoiceData = { items: CartItem[]; customer: string; total: number; date: string };
+
+function ShopInvoice({ data, onDone }: { data: InvoiceData; onDone: () => void }) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const tabBarH = Platform.OS === "web" ? 84 : 0;
+  const dateStr = new Date(data.date).toLocaleString();
+
+  return (
+    <View style={[reviewStyles.container, { backgroundColor: colors.background }]}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[reviewStyles.content, { paddingTop: topPad + 24 }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={{ alignItems: "center", marginBottom: 28 }}>
+          <View style={[invoiceStyles.checkCircle, { backgroundColor: colors.primary }]}>
+            <Feather name="check" size={32} color="#fff" />
+          </View>
+          <Text style={[invoiceStyles.title, { color: colors.foreground }]}>Sale Recorded</Text>
+          <Text style={[invoiceStyles.date, { color: colors.mutedForeground }]}>{dateStr}</Text>
+          {!!data.customer && (
+            <Text style={[invoiceStyles.customer, { color: colors.mutedForeground }]}>
+              Customer: {data.customer}
+            </Text>
+          )}
+        </View>
+
+        <Text style={[reviewStyles.sectionLabel, { color: colors.mutedForeground }]}>ITEMS</Text>
+        {data.items.map((item) => {
           const itemTotal = Math.max(0, item.product.salePrice * item.quantity - item.discount);
           return (
             <View key={item.product.id} style={[reviewStyles.row, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -292,49 +398,24 @@ function ShopReview({ cart, onBack, onConfirm, submitting }: {
                   {item.quantity}x · ¥{item.product.salePrice.toFixed(2)}
                   {item.discount > 0 ? ` − ¥${item.discount.toFixed(2)} disc.` : ""}
                 </Text>
-                {item.note ? (
-                  <Text style={[reviewStyles.rowNote, { color: colors.mutedForeground }]} numberOfLines={1}>"{item.note}"</Text>
-                ) : null}
               </View>
               <Text style={[reviewStyles.rowTotal, { color: colors.primary }]}>¥{itemTotal.toFixed(2)}</Text>
             </View>
           );
         })}
 
-        <View style={{ height: 12 }} />
-        <Text style={[reviewStyles.sectionLabel, { color: colors.mutedForeground }]}>CUSTOMER (OPTIONAL)</Text>
-        <View style={[reviewStyles.inputBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Feather name="user" size={16} color={colors.mutedForeground} />
-          <TextInput
-            style={[reviewStyles.textInput, { color: colors.foreground }]}
-            placeholder="Customer name"
-            placeholderTextColor={colors.mutedForeground}
-            value={customer}
-            onChangeText={setCustomer}
-            autoCapitalize="words"
-          />
-        </View>
-
-        <View style={[reviewStyles.totalBox, { backgroundColor: colors.primary }]}>
+        <View style={[reviewStyles.totalBox, { backgroundColor: colors.primary, marginTop: 12 }]}>
           <Text style={{ color: "rgba(250,245,237,0.7)", fontSize: 12, fontFamily: "Inter_400Regular" }}>
-            {cartItems.length} item{cartItems.length !== 1 ? "s" : ""}
+            {data.items.length} item{data.items.length !== 1 ? "s" : ""}
           </Text>
-          <Text style={[reviewStyles.totalValue, { color: colors.primaryForeground }]}>
-            ¥{cartTotal.toFixed(2)}
-          </Text>
+          <Text style={[reviewStyles.totalValue, { color: colors.primaryForeground }]}>¥{data.total.toFixed(2)}</Text>
         </View>
       </ScrollView>
 
-      <View style={[reviewStyles.confirmBar, { bottom: tabBarH, paddingBottom: bottomPad + 12, borderTopColor: colors.border, backgroundColor: colors.background }]}>
-        <TouchableOpacity
-          style={[reviewStyles.confirmBtn, { backgroundColor: submitting ? colors.muted : colors.primary }]}
-          onPress={() => onConfirm(customer.trim())}
-          disabled={submitting}
-        >
-          <Feather name="check" size={20} color={submitting ? colors.mutedForeground : "#fff"} />
-          <Text style={[reviewStyles.confirmBtnText, { color: submitting ? colors.mutedForeground : "#fff" }]}>
-            {submitting ? "Recording…" : "Confirm Sale"}
-          </Text>
+      <View style={[reviewStyles.confirmBar, { paddingBottom: tabBarH + bottomPad + 12, borderTopColor: colors.border, backgroundColor: colors.background }]}>
+        <TouchableOpacity style={[reviewStyles.confirmBtn, { backgroundColor: colors.primary }]} onPress={onDone}>
+          <Feather name="home" size={20} color="#fff" />
+          <Text style={[reviewStyles.confirmBtnText, { color: "#fff" }]}>Back to Shop</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -353,8 +434,9 @@ function ShopStockScreen() {
   const [activeCategory, setActiveCategory] = useState<Category | "All">("All");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [cart, setCart] = useState<Record<string, CartItem>>({});
-  const [step, setStep] = useState<"browse" | "review">("browse");
+  const [step, setStep] = useState<"browse" | "review" | "invoice">("browse");
   const [submitting, setSubmitting] = useState(false);
+  const [invoiceData, setInvoiceData] = useState<InvoiceData | null>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -390,11 +472,20 @@ function ShopStockScreen() {
     setSelectedProduct(null);
   }
 
+  function removeFromCart(productId: string) {
+    setCart((prev) => {
+      const next = { ...prev };
+      delete next[productId];
+      return next;
+    });
+  }
+
   async function handleConfirm(customer: string) {
     if (cartItems.length === 0) return;
     setSubmitting(true);
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      const total = cartItems.reduce((s, i) => s + Math.max(0, i.product.salePrice * i.quantity - i.discount), 0);
       for (const item of cartItems) {
         const itemTotal = Math.max(0, item.product.salePrice * item.quantity - item.discount);
         await addSale({
@@ -407,13 +498,18 @@ function ShopStockScreen() {
           note: item.note,
         });
       }
+      setInvoiceData({ items: cartItems, customer, total, date: new Date().toISOString() });
       setCart({});
-      setStep("browse");
       setSubmitting(false);
+      setStep("invoice");
     } catch {
       setSubmitting(false);
       Alert.alert("Error", "Failed to record sale. Please try again.");
     }
+  }
+
+  if (step === "invoice" && invoiceData) {
+    return <ShopInvoice data={invoiceData} onDone={() => { setInvoiceData(null); setStep("browse"); }} />;
   }
 
   if (step === "review") {
@@ -423,6 +519,7 @@ function ShopStockScreen() {
         onBack={() => setStep("browse")}
         onConfirm={handleConfirm}
         submitting={submitting}
+        onRemoveItem={removeFromCart}
       />
     );
   }
@@ -1018,8 +1115,6 @@ const reviewStyles = StyleSheet.create({
   totalBox: { borderRadius: 14, padding: 16, gap: 4, marginTop: 8 },
   totalValue: { fontSize: 30, fontFamily: "Inter_700Bold", letterSpacing: -0.5 },
   confirmBar: {
-    position: "absolute",
-    bottom: 0, left: 0, right: 0,
     paddingHorizontal: 20, paddingTop: 14, borderTopWidth: 1,
   },
   confirmBtn: {
@@ -1031,4 +1126,14 @@ const reviewStyles = StyleSheet.create({
     borderRadius: 16,
   },
   confirmBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+});
+
+const invoiceStyles = StyleSheet.create({
+  checkCircle: {
+    width: 72, height: 72, borderRadius: 36,
+    alignItems: "center", justifyContent: "center", marginBottom: 14,
+  },
+  title: { fontSize: 22, fontFamily: "Inter_700Bold", marginBottom: 4 },
+  date: { fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 2 },
+  customer: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 4 },
 });

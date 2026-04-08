@@ -1,10 +1,13 @@
 import { Feather } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Alert,
+  Dimensions,
   FlatList,
+  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
@@ -17,6 +20,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Category, Product, useStock } from "@/context/StockContext";
 import { useColors } from "@/hooks/useColors";
 import { useLang } from "@/context/LanguageContext";
+
+const SCREEN_W = Dimensions.get("window").width;
+const TILE_GAP = 10;
+const TILE_COLS = 2;
+const H_PAD = 16;
+const TILE_W = Math.floor((SCREEN_W - H_PAD * 2 - TILE_GAP * (TILE_COLS - 1)) / TILE_COLS);
+const TILE_IMG_H = TILE_W;
+const TILE_INFO_H = 88;
 
 const ALL_CATEGORIES: Category[] = [
   "Keychains",
@@ -52,7 +63,9 @@ type CartItem = {
   pricePerUnit: number;
 };
 
-type Step = "browse" | "review";
+type InvoiceData = { items: CartItem[]; customer: string; note: string; total: number; date: string };
+
+type Step = "browse" | "review" | "invoice";
 
 export default function RecordSaleScreen() {
   const colors = useColors();
@@ -69,6 +82,7 @@ export default function RecordSaleScreen() {
   const [customer, setCustomer] = useState("");
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [invoiceData, setInvoiceData] = useState<InvoiceData | null>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
@@ -160,6 +174,7 @@ export default function RecordSaleScreen() {
     setSubmitting(true);
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      const total = cartItems.reduce((s, i) => s + i.pricePerUnit * i.quantity, 0);
       for (const item of cartItems) {
         await addSale({
           productId: item.product.id,
@@ -171,12 +186,12 @@ export default function RecordSaleScreen() {
           note: note.trim(),
         });
       }
+      setInvoiceData({ items: cartItems, customer: customer.trim(), note: note.trim(), total, date: new Date().toISOString() });
       setCart({});
       setCustomer("");
       setNote("");
-      setStep("browse");
       setSubmitting(false);
-      router.back();
+      setStep("invoice");
     } catch {
       setSubmitting(false);
       Alert.alert("Error", "Failed to record sale. Please try again.");
@@ -188,6 +203,76 @@ export default function RecordSaleScreen() {
     return ["All" as const, ...ALL_CATEGORIES.filter((c) => presentCategories.includes(c))];
   }, [availableProducts]);
 
+  // ── Invoice step ────────────────────────────────────────────────────────────
+  if (step === "invoice" && invoiceData) {
+    const dateStr = new Date(invoiceData.date).toLocaleString();
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={[styles.reviewContent, { paddingTop: topPad + 24 }]}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={{ alignItems: "center", marginBottom: 28 }}>
+              <View style={[styles.invoiceCheckCircle, { backgroundColor: colors.primary }]}>
+                <Feather name="check" size={32} color="#fff" />
+              </View>
+              <Text style={[styles.invoiceTitle, { color: colors.foreground }]}>Sale Recorded</Text>
+              <Text style={[styles.invoiceDate, { color: colors.mutedForeground }]}>{dateStr}</Text>
+              {!!invoiceData.customer && (
+                <Text style={[styles.invoiceCustomer, { color: colors.mutedForeground }]}>
+                  Customer: {invoiceData.customer}
+                </Text>
+              )}
+              {!!invoiceData.note && (
+                <Text style={[styles.invoiceCustomer, { color: colors.mutedForeground }]}>
+                  Note: {invoiceData.note}
+                </Text>
+              )}
+            </View>
+
+            <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>ITEMS</Text>
+            {invoiceData.items.map((item) => (
+              <View key={item.product.id} style={[styles.reviewRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={[styles.reviewCatDot, { backgroundColor: CATEGORY_COLORS[item.product.category as Category] ?? colors.primary }]} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[styles.reviewItemName, { color: colors.foreground }]} numberOfLines={1}>{item.product.name}</Text>
+                  <Text style={[styles.reviewItemMeta, { color: colors.mutedForeground }]}>
+                    ¥{item.pricePerUnit.toFixed(2)} × {item.quantity}
+                  </Text>
+                </View>
+                <Text style={[styles.reviewItemTotal, { color: colors.primary }]}>
+                  ¥{(item.pricePerUnit * item.quantity).toFixed(2)}
+                </Text>
+              </View>
+            ))}
+
+            <View style={[styles.totalBox, { backgroundColor: colors.primary, marginTop: 12 }]}>
+              <Text style={[styles.totalLabel, { color: "rgba(250,245,237,0.75)" }]}>
+                {invoiceData.items.length} item{invoiceData.items.length > 1 ? "s" : ""}
+              </Text>
+              <Text style={[styles.totalValue, { color: colors.primaryForeground }]}>
+                ¥{invoiceData.total.toFixed(2)}
+              </Text>
+            </View>
+          </ScrollView>
+
+          <View style={[styles.confirmBar, { paddingBottom: bottomPad + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
+            <TouchableOpacity
+              style={[styles.confirmBtn, { backgroundColor: colors.primary }]}
+              onPress={() => { setInvoiceData(null); setStep("browse"); router.back(); }}
+            >
+              <Feather name="home" size={20} color={colors.primaryForeground} />
+              <Text style={[styles.confirmBtnText, { color: colors.primaryForeground }]}>Done</Text>
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
+      </View>
+    );
+  }
+
+  // ── Review step ──────────────────────────────────────────────────────────────
   if (step === "review") {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -199,121 +284,122 @@ export default function RecordSaleScreen() {
           <View style={{ width: 24 }} />
         </View>
 
-        <ScrollView
-          contentContainerStyle={[styles.reviewContent, { paddingBottom: bottomPad + 120 }]}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>ITEMS</Text>
-
-          {cartItems.map((item) => (
-            <View key={item.product.id} style={[styles.reviewRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <View style={[styles.reviewCatDot, { backgroundColor: CATEGORY_COLORS[item.product.category as Category] ?? colors.primary }]} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[styles.reviewItemName, { color: colors.foreground }]} numberOfLines={1}>{item.product.name}</Text>
-                <Text style={[styles.reviewItemMeta, { color: colors.mutedForeground }]}>
-                  ¥{item.pricePerUnit.toFixed(2)} each
-                </Text>
-              </View>
-              <View style={styles.reviewQtyRow}>
-                <TouchableOpacity
-                  style={[styles.reviewQtyBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
-                  onPress={() => setCartQty(item.product.id, item.quantity - 1)}
-                >
-                  <Feather name="minus" size={14} color={colors.foreground} />
-                </TouchableOpacity>
-                <Text style={[styles.reviewQty, { color: colors.foreground }]}>{item.quantity}</Text>
-                <TouchableOpacity
-                  style={[styles.reviewQtyBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
-                  onPress={() => setCartQty(item.product.id, item.quantity + 1)}
-                  disabled={item.quantity >= item.product.quantity}
-                >
-                  <Feather name="plus" size={14} color={colors.foreground} />
-                </TouchableOpacity>
-              </View>
-              <Text style={[styles.reviewItemTotal, { color: colors.primary }]}>
-                ¥{(item.pricePerUnit * item.quantity).toFixed(2)}
-              </Text>
-              <TouchableOpacity onPress={() => removeItemFromCart(item.product.id)}>
-                <Feather name="x" size={16} color={colors.mutedForeground} />
-              </TouchableOpacity>
-            </View>
-          ))}
-
-          <View style={styles.sectionGap} />
-          <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>CUSTOMER (OPTIONAL)</Text>
-
-          <View style={[styles.inputBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Feather name="user" size={16} color={colors.mutedForeground} />
-            <TextInput
-              style={[styles.textInput, { color: colors.foreground }]}
-              placeholder="Customer name"
-              placeholderTextColor={colors.mutedForeground}
-              value={customer}
-              onChangeText={setCustomer}
-              autoCapitalize="words"
-            />
-          </View>
-
-          <View style={[styles.inputBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Feather name="message-square" size={16} color={colors.mutedForeground} />
-            <TextInput
-              style={[styles.textInput, { color: colors.foreground }]}
-              placeholder="Note (optional)"
-              placeholderTextColor={colors.mutedForeground}
-              value={note}
-              onChangeText={setNote}
-            />
-          </View>
-
-          <View style={[styles.totalBox, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.totalLabel, { color: "rgba(250,245,237,0.75)" }]}>
-              {cartItems.length} item{cartItems.length > 1 ? "s" : ""}
-            </Text>
-            <Text style={[styles.totalValue, { color: colors.primaryForeground }]}>
-              ¥{cartTotal.toFixed(2)}
-            </Text>
-          </View>
-        </ScrollView>
-
-        <View style={[styles.confirmBar, { paddingBottom: bottomPad + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
-          <TouchableOpacity
-            style={[styles.confirmBtn, { backgroundColor: submitting ? colors.muted : colors.primary }]}
-            onPress={handleConfirm}
-            disabled={submitting}
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={styles.reviewContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
           >
-            <Feather name="check" size={20} color={submitting ? colors.mutedForeground : colors.primaryForeground} />
-            <Text style={[styles.confirmBtnText, { color: submitting ? colors.mutedForeground : colors.primaryForeground }]}>
-              {submitting ? "Recording…" : "Confirm Sale"}
-            </Text>
-          </TouchableOpacity>
-        </View>
+            <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>ITEMS</Text>
+            {cartItems.map((item) => (
+              <View key={item.product.id} style={[styles.reviewRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <View style={[styles.reviewCatDot, { backgroundColor: CATEGORY_COLORS[item.product.category as Category] ?? colors.primary }]} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[styles.reviewItemName, { color: colors.foreground }]} numberOfLines={1}>{item.product.name}</Text>
+                  <Text style={[styles.reviewItemMeta, { color: colors.mutedForeground }]}>
+                    ¥{item.pricePerUnit.toFixed(2)} each
+                  </Text>
+                </View>
+                <View style={styles.reviewQtyRow}>
+                  <TouchableOpacity
+                    style={[styles.reviewQtyBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
+                    onPress={() => setCartQty(item.product.id, item.quantity - 1)}
+                  >
+                    <Feather name="minus" size={14} color={colors.foreground} />
+                  </TouchableOpacity>
+                  <Text style={[styles.reviewQty, { color: colors.foreground }]}>{item.quantity}</Text>
+                  <TouchableOpacity
+                    style={[styles.reviewQtyBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
+                    onPress={() => setCartQty(item.product.id, item.quantity + 1)}
+                    disabled={item.quantity >= item.product.quantity}
+                  >
+                    <Feather name="plus" size={14} color={colors.foreground} />
+                  </TouchableOpacity>
+                </View>
+                <Text style={[styles.reviewItemTotal, { color: colors.primary }]}>
+                  ¥{(item.pricePerUnit * item.quantity).toFixed(2)}
+                </Text>
+                <TouchableOpacity onPress={() => removeItemFromCart(item.product.id)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  <Feather name="trash-2" size={16} color={colors.destructive} />
+                </TouchableOpacity>
+              </View>
+            ))}
+
+            <View style={styles.sectionGap} />
+            <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>CUSTOMER (OPTIONAL)</Text>
+            <View style={[styles.inputBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Feather name="user" size={16} color={colors.mutedForeground} />
+              <TextInput
+                style={[styles.textInput, { color: colors.foreground }]}
+                placeholder="Customer name"
+                placeholderTextColor={colors.mutedForeground}
+                value={customer}
+                onChangeText={setCustomer}
+                autoCapitalize="words"
+              />
+            </View>
+            <View style={[styles.inputBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Feather name="message-square" size={16} color={colors.mutedForeground} />
+              <TextInput
+                style={[styles.textInput, { color: colors.foreground }]}
+                placeholder="Note (optional)"
+                placeholderTextColor={colors.mutedForeground}
+                value={note}
+                onChangeText={setNote}
+              />
+            </View>
+            <View style={[styles.totalBox, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.totalLabel, { color: "rgba(250,245,237,0.75)" }]}>
+                {cartItems.length} item{cartItems.length > 1 ? "s" : ""}
+              </Text>
+              <Text style={[styles.totalValue, { color: colors.primaryForeground }]}>
+                ¥{cartTotal.toFixed(2)}
+              </Text>
+            </View>
+          </ScrollView>
+
+          <View style={[styles.confirmBar, { paddingBottom: bottomPad + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
+            <TouchableOpacity
+              style={[styles.confirmBtn, { backgroundColor: submitting ? colors.muted : colors.primary }]}
+              onPress={handleConfirm}
+              disabled={submitting}
+            >
+              <Feather name="check" size={20} color={submitting ? colors.mutedForeground : colors.primaryForeground} />
+              <Text style={[styles.confirmBtnText, { color: submitting ? colors.mutedForeground : colors.primaryForeground }]}>
+                {submitting ? "Recording…" : "Confirm Sale"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
       </View>
     );
   }
 
+  // ── Browse step ──────────────────────────────────────────────────────────────
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.navBar, { paddingTop: topPad + 10, backgroundColor: colors.background, borderBottomColor: colors.border }]}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Feather name="arrow-left" size={24} color={colors.foreground} />
-        </TouchableOpacity>
-        <Text style={[styles.navTitle, { color: colors.foreground }]}>Record Sale</Text>
-        <TouchableOpacity
-          style={[styles.cartBadgeBtn, { opacity: cartCount > 0 ? 1 : 0 }]}
-          onPress={() => { if (cartCount > 0) { setSubmitting(false); setStep("review"); } }}
-        >
-          <Feather name="shopping-cart" size={22} color={colors.primary} />
-          {cartCount > 0 && (
-            <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.badgeText, { color: colors.primaryForeground }]}>{cartCount}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-      </View>
+      {/* Fixed header: nav + search + categories */}
+      <View style={[styles.browseHeader, { paddingTop: topPad + 10, backgroundColor: colors.background, borderBottomColor: colors.border }]}>
+        <View style={[styles.navBar, { paddingTop: 0, paddingBottom: 10 }]}>
+          <TouchableOpacity onPress={() => router.back()}>
+            <Feather name="arrow-left" size={24} color={colors.foreground} />
+          </TouchableOpacity>
+          <Text style={[styles.navTitle, { color: colors.foreground }]}>Record Sale</Text>
+          <TouchableOpacity
+            style={[styles.cartBadgeBtn, { opacity: cartCount > 0 ? 1 : 0 }]}
+            onPress={() => { if (cartCount > 0) { setSubmitting(false); setStep("review"); } }}
+          >
+            <Feather name="shopping-cart" size={22} color={colors.primary} />
+            {cartCount > 0 && (
+              <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+                <Text style={[styles.badgeText, { color: colors.primaryForeground }]}>{cartCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
 
-      <View style={[styles.searchRow, { backgroundColor: colors.background }]}>
-        <View style={[styles.searchBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View style={[styles.searchBox, { backgroundColor: colors.card, borderColor: colors.border, marginHorizontal: H_PAD, marginBottom: 10 }]}>
           <Feather name="search" size={16} color={colors.mutedForeground} />
           <TextInput
             style={[styles.searchInput, { color: colors.foreground }]}
@@ -329,40 +415,32 @@ export default function RecordSaleScreen() {
             </TouchableOpacity>
           )}
         </View>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>
+          {categoriesWithActive.map((cat) => {
+            const isActive = activeCategory === cat;
+            const catColor = cat === "All" ? colors.foreground : CATEGORY_COLORS[cat as Category];
+            return (
+              <TouchableOpacity
+                key={cat}
+                style={[styles.categoryChip, { backgroundColor: isActive ? catColor : colors.card, borderColor: isActive ? catColor : colors.border }]}
+                onPress={() => setActiveCategory(cat as Category | "All")}
+              >
+                <Text style={[styles.categoryChipText, { color: isActive ? "#FFFFFF" : colors.foreground }]}>{cat}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.categoryRow}
-      >
-        {categoriesWithActive.map((cat) => {
-          const isActive = activeCategory === cat;
-          const catColor = cat === "All" ? colors.foreground : CATEGORY_COLORS[cat as Category];
-          return (
-            <TouchableOpacity
-              key={cat}
-              style={[
-                styles.categoryChip,
-                {
-                  backgroundColor: isActive ? catColor : colors.card,
-                  borderColor: isActive ? catColor : colors.border,
-                },
-              ]}
-              onPress={() => setActiveCategory(cat as Category | "All")}
-            >
-              <Text style={[styles.categoryChipText, { color: isActive ? "#FFFFFF" : colors.foreground }]}>
-                {cat}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
-
+      {/* Scrollable product grid */}
       <FlatList
         data={filteredProducts}
         keyExtractor={(p) => p.id}
-        contentContainerStyle={[styles.productList, { paddingBottom: bottomPad + (cartCount > 0 ? 110 : 40) }]}
+        numColumns={TILE_COLS}
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.tileGrid, { paddingBottom: bottomPad + (cartCount > 0 ? 110 : 40) }]}
+        columnWrapperStyle={styles.tileRow}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
@@ -378,49 +456,55 @@ export default function RecordSaleScreen() {
           const inCart = !!cartItem;
           const catColor = CATEGORY_COLORS[product.category as Category] ?? colors.primary;
           return (
-            <View style={[styles.productCard, { backgroundColor: colors.card, borderColor: inCart ? colors.primary : colors.border }]}>
-              <View style={[styles.catStripe, { backgroundColor: catColor }]} />
-              <View style={styles.productInfo}>
-                <Text style={[styles.productName, { color: colors.foreground }]} numberOfLines={1}>
-                  {product.name}
-                </Text>
-                <View style={styles.productMeta}>
-                  <View style={[styles.categoryTag, { backgroundColor: catColor + "22" }]}>
-                    <Text style={[styles.categoryTagText, { color: catColor }]}>{product.category}</Text>
+            <View style={[styles.tile, { width: TILE_W, borderColor: inCart ? colors.primary : colors.border }]}>
+              {/* Image */}
+              <View style={[styles.tileImgWrap, { height: TILE_IMG_H }]}>
+                {product.imageUri ? (
+                  <Image source={{ uri: product.imageUri }} style={styles.tileImg} contentFit="cover" />
+                ) : (
+                  <View style={[styles.tileImgPlaceholder, { backgroundColor: colors.muted }]}>
+                    <Feather name="box" size={32} color={colors.mutedForeground} />
                   </View>
-                  <Text style={[styles.stockText, { color: colors.mutedForeground }]}>
-                    {product.quantity} left
-                  </Text>
+                )}
+                {/* Category badge */}
+                <View style={[styles.tileCatBadge, { backgroundColor: catColor }]}>
+                  <Text style={styles.tileCatText} numberOfLines={1}>{product.category}</Text>
                 </View>
               </View>
-              <Text style={[styles.priceText, { color: colors.primary }]}>
-                ¥{product.salePrice.toFixed(2)}
-              </Text>
-              {inCart ? (
-                <View style={styles.stepper}>
-                  <TouchableOpacity
-                    style={[styles.stepBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
-                    onPress={() => removeFromCart(product.id)}
-                  >
-                    <Feather name="minus" size={14} color={colors.foreground} />
-                  </TouchableOpacity>
-                  <Text style={[styles.stepQty, { color: colors.foreground }]}>{cartItem.quantity}</Text>
-                  <TouchableOpacity
-                    style={[styles.stepBtn, { backgroundColor: colors.primary }]}
-                    onPress={() => addToCart(product)}
-                    disabled={cartItem.quantity >= product.quantity}
-                  >
-                    <Feather name="plus" size={14} color={colors.primaryForeground} />
-                  </TouchableOpacity>
+              {/* Info */}
+              <View style={[styles.tileInfo, { backgroundColor: colors.card, height: TILE_INFO_H }]}>
+                <Text style={[styles.tileName, { color: colors.foreground }]} numberOfLines={2}>{product.name}</Text>
+                <View style={styles.tileMeta}>
+                  <Text style={[styles.tilePrice, { color: colors.primary }]}>¥{product.salePrice.toFixed(0)}</Text>
+                  <Text style={[styles.tileStock, { color: colors.mutedForeground }]}>{product.quantity} left</Text>
                 </View>
-              ) : (
-                <TouchableOpacity
-                  style={[styles.addBtn, { backgroundColor: colors.primary }]}
-                  onPress={() => addToCart(product)}
-                >
-                  <Feather name="plus" size={18} color={colors.primaryForeground} />
-                </TouchableOpacity>
-              )}
+                {inCart ? (
+                  <View style={styles.tileStepper}>
+                    <TouchableOpacity
+                      style={[styles.tileStepBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
+                      onPress={() => removeFromCart(product.id)}
+                    >
+                      <Feather name="minus" size={12} color={colors.foreground} />
+                    </TouchableOpacity>
+                    <Text style={[styles.tileStepQty, { color: colors.foreground }]}>{cartItem.quantity}</Text>
+                    <TouchableOpacity
+                      style={[styles.tileStepBtn, { backgroundColor: colors.primary }]}
+                      onPress={() => addToCart(product)}
+                      disabled={cartItem.quantity >= product.quantity}
+                    >
+                      <Feather name="plus" size={12} color={colors.primaryForeground} />
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <TouchableOpacity
+                    style={[styles.tileAddBtn, { backgroundColor: colors.primary }]}
+                    onPress={() => addToCart(product)}
+                  >
+                    <Feather name="plus" size={16} color={colors.primaryForeground} />
+                    <Text style={[styles.tileAddBtnText, { color: colors.primaryForeground }]}>Add</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
             </View>
           );
         }}
@@ -448,166 +532,106 @@ export default function RecordSaleScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+
+  // Browse header (nav + search + categories combined)
+  browseHeader: { borderBottomWidth: 1 },
   navBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
     paddingBottom: 14,
-    borderBottomWidth: 1,
   },
   navTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
   cartBadgeBtn: { position: "relative", padding: 4 },
   badge: {
     position: "absolute",
-    top: -2,
-    right: -4,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
+    top: -2, right: -4,
+    minWidth: 18, height: 18, borderRadius: 9,
+    alignItems: "center", justifyContent: "center", paddingHorizontal: 4,
   },
   badgeText: { fontSize: 11, fontFamily: "Inter_700Bold" },
-  searchRow: { paddingHorizontal: 16, paddingVertical: 10 },
   searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1,
   },
   searchInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
-  categoryRow: { paddingHorizontal: 16, paddingBottom: 10, gap: 8, flexDirection: "row" },
-  categoryChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    borderWidth: 1,
-  },
+  categoryRow: { paddingHorizontal: H_PAD, paddingBottom: 10, paddingTop: 2, gap: 8, flexDirection: "row" },
+  categoryChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1 },
   categoryChipText: { fontSize: 13, fontFamily: "Inter_500Medium" },
-  productList: { paddingHorizontal: 16, paddingTop: 4, gap: 8 },
-  productCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 14,
-    borderWidth: 1,
-    overflow: "hidden",
-    gap: 10,
-    paddingRight: 12,
+
+  // Product image tile grid
+  tileGrid: { paddingHorizontal: H_PAD, paddingTop: 12, gap: TILE_GAP },
+  tileRow: { gap: TILE_GAP },
+  tile: { borderRadius: 14, borderWidth: 2, overflow: "hidden" },
+  tileImgWrap: { width: "100%", position: "relative" },
+  tileImg: { width: "100%", height: "100%" },
+  tileImgPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center" },
+  tileCatBadge: {
+    position: "absolute", top: 8, left: 8,
+    paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6,
   },
-  catStripe: { width: 4, alignSelf: "stretch" },
-  productInfo: { flex: 1, paddingVertical: 13, gap: 4 },
-  productName: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  productMeta: { flexDirection: "row", alignItems: "center", gap: 8 },
-  categoryTag: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  categoryTagText: { fontSize: 11, fontFamily: "Inter_500Medium" },
-  stockText: { fontSize: 11, fontFamily: "Inter_400Regular" },
-  priceText: { fontSize: 14, fontFamily: "Inter_700Bold" },
-  stepper: { flexDirection: "row", alignItems: "center", gap: 6 },
-  stepBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-  },
-  stepQty: { fontSize: 15, fontFamily: "Inter_700Bold", minWidth: 20, textAlign: "center" },
-  addBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  emptyBox: {
-    marginTop: 24,
-    padding: 40,
-    borderRadius: 16,
-    borderWidth: 1,
-    alignItems: "center",
-    gap: 10,
-  },
-  emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
+  tileCatText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  tileInfo: { padding: 10, gap: 4, justifyContent: "space-between" },
+  tileName: { fontSize: 13, fontFamily: "Inter_600SemiBold", lineHeight: 17 },
+  tileMeta: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  tilePrice: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  tileStock: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  tileStepper: { flexDirection: "row", alignItems: "center", gap: 6 },
+  tileStepBtn: { width: 26, height: 26, borderRadius: 7, alignItems: "center", justifyContent: "center", borderWidth: 1 },
+  tileStepQty: { fontSize: 13, fontFamily: "Inter_700Bold", minWidth: 18, textAlign: "center" },
+  tileAddBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, height: 28, borderRadius: 8 },
+  tileAddBtnText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+
+  // Cart bar
   cartBar: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    borderTopWidth: 1,
+    position: "absolute", bottom: 0, left: 0, right: 0,
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 20, paddingTop: 14, borderTopWidth: 1,
   },
   cartSummary: { gap: 2 },
   cartCount: { fontSize: 13, fontFamily: "Inter_400Regular" },
   cartTotal: { fontSize: 20, fontFamily: "Inter_700Bold" },
-  reviewBtn: {
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 14,
-  },
+  reviewBtn: { paddingHorizontal: 24, paddingVertical: 14, borderRadius: 14 },
   reviewBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+
+  // Empty state
+  emptyBox: { marginTop: 24, padding: 40, borderRadius: 16, borderWidth: 1, alignItems: "center", gap: 10 },
+  emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
+
+  // Review / Invoice shared
   reviewContent: { padding: 20, gap: 10 },
   sectionLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 1, marginBottom: 2 },
   sectionGap: { height: 6 },
   reviewRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 12,
-    gap: 10,
+    flexDirection: "row", alignItems: "center",
+    borderRadius: 12, borderWidth: 1, padding: 12, gap: 10,
   },
   reviewCatDot: { width: 10, height: 10, borderRadius: 5 },
   reviewItemName: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   reviewItemMeta: { fontSize: 12, fontFamily: "Inter_400Regular" },
   reviewQtyRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  reviewQtyBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 7,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-  },
+  reviewQtyBtn: { width: 28, height: 28, borderRadius: 7, alignItems: "center", justifyContent: "center", borderWidth: 1 },
   reviewQty: { fontSize: 14, fontFamily: "Inter_700Bold", minWidth: 20, textAlign: "center" },
   reviewItemTotal: { fontSize: 14, fontFamily: "Inter_700Bold" },
   inputBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
+    flexDirection: "row", alignItems: "center", gap: 10,
+    paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, borderWidth: 1,
   },
   textInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
   totalBox: { borderRadius: 14, padding: 16, gap: 4, marginTop: 8 },
   totalLabel: { fontSize: 12, fontFamily: "Inter_400Regular" },
   totalValue: { fontSize: 30, fontFamily: "Inter_700Bold", letterSpacing: -0.5 },
-  confirmBar: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    borderTopWidth: 1,
-  },
+  confirmBar: { paddingHorizontal: 20, paddingTop: 14, borderTopWidth: 1 },
   confirmBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    height: 54,
-    borderRadius: 16,
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 8, height: 54, borderRadius: 16,
   },
   confirmBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+
+  // Invoice
+  invoiceCheckCircle: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center", marginBottom: 14 },
+  invoiceTitle: { fontSize: 22, fontFamily: "Inter_700Bold", marginBottom: 4 },
+  invoiceDate: { fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 2 },
+  invoiceCustomer: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 4 },
 });
