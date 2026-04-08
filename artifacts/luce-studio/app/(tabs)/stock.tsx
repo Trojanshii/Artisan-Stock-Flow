@@ -647,6 +647,73 @@ function ShopStockScreen() {
   );
 }
 
+// ─── LUCE: Inventory tile with stock status ────────────────────────────────────
+
+function LuceInventoryTile({ product, onPress }: { product: Product; onPress: () => void }) {
+  const isOut = product.quantity === 0;
+  const isLow = !isOut && product.quantity <= product.lowStockThreshold;
+  const isOk  = !isOut && !isLow && product.quantity <= product.lowStockThreshold * 2;
+
+  const statusLabel = isOut ? "OUT OF STOCK" : isLow ? "LOW" : isOk ? "OK" : "GOOD";
+  const statusColor = isOut ? "#9E9E9E" : isLow ? "#C62828" : isOk ? "#E67E22" : "#2A7A4B";
+  const statusBg   = isOut ? "#EEEEEE" : isLow ? "#FDECEA" : isOk ? "#FEF3E8" : "#E8F5E9";
+
+  return (
+    <View style={{ width: SHOP_TILE }}>
+      <View style={{ position: "relative" }}>
+        <ShopProductTile product={product} inCart={false} onPress={onPress} />
+        {isOut && (
+          <View style={[StyleSheet.absoluteFill, luceInvStyles.outOverlay]}>
+            <View style={luceInvStyles.outBadge}>
+              <Feather name="slash" size={16} color="#fff" />
+              <Text style={luceInvStyles.outBadgeText}>OUT OF STOCK</Text>
+            </View>
+          </View>
+        )}
+      </View>
+      <View style={[luceInvStyles.statusBar, { backgroundColor: statusBg, borderColor: statusColor + "44" }]}>
+        <View style={[luceInvStyles.statusDot, { backgroundColor: statusColor }]} />
+        <Text style={[luceInvStyles.statusText, { color: statusColor }]}>{statusLabel}</Text>
+        {!isOut && (
+          <Text style={[luceInvStyles.stockQty, { color: statusColor }]}>{product.quantity} left</Text>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const luceInvStyles = StyleSheet.create({
+  outOverlay: {
+    borderRadius: 14,
+    backgroundColor: "rgba(180,180,180,0.55)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  outBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  outBadgeText: { color: "#fff", fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.5 },
+  statusBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  statusText: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.4, flex: 1 },
+  stockQty: { fontSize: 11, fontFamily: "Inter_400Regular" },
+});
+
 // ─── LUCE stock screen ─────────────────────────────────────────────────────────
 
 function LuceStockScreen() {
@@ -719,9 +786,8 @@ function LuceStockScreen() {
         keyExtractor={(p) => p.id}
         numColumns={SHOP_COLS}
         renderItem={({ item }) => (
-          <ShopProductTile
+          <LuceInventoryTile
             product={item}
-            inCart={false}
             onPress={() => router.push({ pathname: "/product/[id]", params: { id: item.id } })}
           />
         )}
